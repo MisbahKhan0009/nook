@@ -14,6 +14,7 @@ mod github;
 mod glyphs;
 mod ingest;
 mod input;
+mod music;
 mod notify;
 mod paths;
 mod pty;
