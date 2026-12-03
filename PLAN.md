@@ -265,13 +265,14 @@ Refined plan (2026-12-04):
 - **Explorer**: lazy tree, dirs first, `.git` hidden, git markers from `git status --porcelain=v2`, selected row `▌` accent on `LINE`, Enter opens in `$EDITOR`, else `code`, else `notepad`.
 - **Dev tools** (hidden): `nook dev snapshot` renders any screen at any size to HTML (exact cell colors) for comparison with `design/` in a browser; `nook dev glyphs` prints every glyph for the font check. `ascii_fallback` in `~/.nook/config.toml`.
 
-- [ ] Phase 0 follow-ups for the PTY pane (`docs/phase0-findings.md`, "Phase 1 follow-ups"): raw VT input passthrough (paste, emoji), scroll via Claude's own scrolling (mouse wheel, PgUp/PgDn), answer terminal queries, Unicode-width fixture test.
-- [ ] Theme constants, layout grid, top bar, bottom bar, mode badges.
-- [ ] Claude tab with embedded PTY, input forwarding, resize, scrollback (mouse wheel + `Shift+PgUp/PgDn`).
-- [ ] Explorer: tree, expand/collapse, git markers `M A D ?`, selected row style, open file in `$EDITOR` or `notepad` on Enter (nook is not an editor).
-- [ ] Shell tab: second PTY running `pwsh`.
-- [ ] Global keys, command palette skeleton.
-- [ ] Glyph fallback check.
+- [x] Phase 0 follow-ups for the PTY pane (`docs/phase0-findings.md`, "Phase 1 follow-ups"): raw VT input passthrough (paste, emoji), scroll via Claude's own scrolling (mouse wheel, PgUp/PgDn), answer terminal queries, Unicode-width fixture test.
+- [x] Theme constants, layout grid, top bar, bottom bar, mode badges.
+- [x] Claude tab with embedded PTY, input forwarding, resize, scrollback (mouse wheel + `Shift+PgUp/PgDn`).
+- [x] Explorer: tree, expand/collapse, git markers `M A D ?`, selected row style, open file in `$EDITOR` or `notepad` on Enter (nook is not an editor).
+- [x] Shell tab: second PTY running `pwsh`.
+- [x] Global keys, command palette skeleton.
+- [x] Glyph fallback check.
+- Note: built and unit-tested (103 tests); screens compared with `design/` through `nook dev snapshot`. Smoke run in Windows Terminal: starts, spawns `claude`, 21 MB working set, 7.9 MB private, idle CPU ~0. Hands-on checks (typing, paste, emoji, wheel, shell tab, resize, glyph font) are in `docs/manual-test.md` and still need a person at the keyboard.
 
 ### Phase 2: Ingest + side panel
 - [ ] `nook setup` installs hooks and statusLine into `~/.claude/settings.json` (merge, never overwrite; backup to `settings.json.nook-bak`; tag nook entries so uninstall removes only them).
@@ -485,3 +486,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-03 | 0 | Part A done: capture hooks, statusline, install/uninstall, report, PTY spike. Run guide in docs/phase0-run.md |
 | 2026-12-03 | Plan | Added GitHub account repo picker + create repo, setup wizard, Explorer "Open with nook" (designs + 8.9 to 8.11) |
 | 2026-12-04 | 0 | Part B done on Windows 11 (Claude Code 2.1.325): captured payloads, findings, fixtures, section 6 filled in. Official rate limits and context % exist; no todo tool; hook input rewrite works. PTY: fixed blank pane (CSI 6n), keep `vt100`. RAM ≤ 9.9 MB |
+| 2026-12-04 | 1 | App shell: own VT input reader, PTY pane (Claude + pwsh), layout, bars, explorer with git markers, palette, dev snapshot. WT smoke run 21 MB. Manual checks pending |
