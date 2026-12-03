@@ -30,6 +30,18 @@ pub fn bg_dir() -> PathBuf {
     nook_dir().join("bg")
 }
 
+/// `~/.nook/recent.json`: recently opened workspaces.
+#[allow(dead_code)]
+pub fn recent_file() -> PathBuf {
+    nook_dir().join("recent.json")
+}
+
+/// `~/.nook/time.jsonl`: the time-tracking span log.
+#[allow(dead_code)]
+pub fn time_file() -> PathBuf {
+    nook_dir().join("time.jsonl")
+}
+
 /// `~/.nook/statusline-prev.json`: the user's own statusLine, saved by `nook setup`.
 pub fn statusline_prev() -> PathBuf {
     nook_dir().join("statusline-prev.json")
