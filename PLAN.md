@@ -275,6 +275,24 @@ Refined plan (2026-12-04):
 - Note: built and unit-tested (103 tests); screens compared with `design/` through `nook dev snapshot`. Smoke run in Windows Terminal: starts, spawns `claude`, 21 MB working set, 7.9 MB private, idle CPU ~0. Hands-on checks (typing, paste, emoji, wheel, shell tab, resize, glyph font) are in `docs/manual-test.md` and still need a person at the keyboard.
 
 ### Phase 2: Ingest + side panel
+
+Refined plan (2026-12-04):
+- **Pane id**: nook starts `claude` with `NOOK_PANE_ID=<id>` in its environment. Hooks and the statusLine inherit it, so each nook window reads only its own session. Without the variable `nook hook` and `nook statusline` record nothing (plain `claude` runs stay untouched) and exit fast.
+- **Store** (`~/.nook/sessions/<id>/`): `events.jsonl` (one `{"ts","event","payload"}` line per hook, written in a single write call so parallel hooks cannot interleave; readers skip broken lines), `status.json` (latest statusLine JSON, written to a temp file then renamed: fixes the Phase 0 race), `statusline.jsonl` (append, for cost deltas). Session dirs older than 7 days are removed when nook starts.
+- **statusLine output**: `nook setup` saves the user's previous `statusLine`; `nook statusline` runs it with the same stdin (1 s timeout) and prints its output, so the user keeps their own line. With none saved it prints `◆ nook · <model>`.
+- **Setup** (`nook setup`, `nook uninstall`): the Phase 0 settings merge, generalized to take a settings path; backup to `settings.json.nook-bak`; tagged entries; refuses to touch a statusLine it cannot chain. Tested only on temp files. Not run on this machine's settings by the build: the user runs it.
+- **Ingest** (`src/ingest/`): a reader thread polls the session dir and the transcript every 500 ms (file size and mtime; no watcher threads), reads new bytes from stored offsets, and sends reduced updates to the app. Transcript path comes from any hook payload's `transcript_path`. Reducers are pure and tested on the Phase 0 fixtures.
+- **Usage**: context used/max/% from `context_window` (official). Split sys/files/chat is an estimate (`est` in the legend): sys = first reply's prompt tokens, files = Read/Grep/Glob tool results (chars / 4), chat = the rest; reset on `compact_boundary`. Compact marker at `auto_compact_pct` (config, 80). `in / out · cost` from `context_window.total_*_tokens` and `cost.total_cost_usd`.
+- **Limits**: `rate_limits.five_hour` / `seven_day` (official). Pace point = elapsed share of the window. Text: `▼ n% under pace · lasts past reset` or `▲ n% over pace · runs out <Day> ~HH:MM` from a linear projection. Fill `ACCENT`, `WARN` over pace, `DANGER` above 95%. Missing `rate_limits`: config token limits labelled `est`, or `–` when those are 0. Burn graph: transcript output+input tokens per 15 min over the 5-hour window, 20 braille buckets, labels `start · burn / 15 min · now`.
+- **Todos**: `TodoWrite` reader (`tool_input.todos[]`); Claude Code 2.1.325 has no todo tool, so this shows `–`.
+- **Git**: `git status --porcelain=v2 --branch` (branch, ahead/behind) + `git diff --numstat HEAD` (+/-), every 5 s and after Edit/Write hooks, off the UI thread.
+- **Connections**: `claude mcp list` in a background thread at start and every 5 min (`●` connected, `○` other). Hooks row from transcript `attachment` entries: `hook_success` with exit 0 = ok, other hook attachment types or a non-zero exit = failed; the last failure shown as `<hookName> · exit n · HH:MM`.
+- **Claude pane header**: right side `<model> · session <duration>` from the statusLine.
+- **Cost per prompt**: per prompt (UserPromptSubmit to Stop): tokens = input + cache writes + output from the transcript (cache reads left out), cost = statusLine `cost.total_cost_usd` delta, seconds = Stop minus prompt time. Drawn as a chip at the right of the prompt's own row in the PTY view, only when those cells are blank; never over Claude's text.
+- **Top bar**: cpu/ram/nook/net already sampled every 2 s (Phase 1); check against the design.
+- **Dev**: `nook dev snapshot --fixtures <dir>` feeds committed fixture payloads through the real reducers for design comparison (real captured data, not invented numbers).
+- Agents: E (ingest, store, hook/statusline, setup), F (side panel sections, git and mcp readers, chip widget) in parallel, then G (wiring into the app). Opus reviews each batch.
+
 - [ ] `nook setup` installs hooks and statusLine into `~/.claude/settings.json` (merge, never overwrite; backup to `settings.json.nook-bak`; tag nook entries so uninstall removes only them).
 - [ ] Event tailer + transcript tailer → AppState reducers. Unit tests with the Phase 0 sample payloads committed under `crates/nook/tests/fixtures/`.
 - [ ] Usage section: context bar split, legend, compact marker, in/out/cost.
