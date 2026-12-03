@@ -22,3 +22,17 @@ Start: `target\release\nook.exe` in a project folder.
 | 12 | `nook dev glyphs` | Every glyph draws in one cell; if not, set `ascii_fallback = true` in `~/.nook/config.toml` | |
 | 13 | Ctrl+Q | nook and its `claude` child both exit, terminal is restored | |
 | 14 | RAM: `Get-Process nook \| Select WorkingSet64,PrivateMemorySize64` while idle | Working set ≤ 25 MB | |
+
+## Phase 2: ingest and side panel
+
+First run `target\release\nook.exe setup` (backs up `~/.claude/settings.json` to `settings.json.nook-bak`, adds nook's hooks and statusLine). Undo with `nook uninstall`.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Start nook, send one prompt | Pane header shows `<model> · session <time>`; USAGE shows context, in / out · cost | |
+| 2 | Limits | 5-hour and weekly bars with `┃` pace mark, `resets …`, pace text; burn graph after a few prompts | |
+| 3 | Prompt chip | `tok · $ · s` chip at the right end of your prompt's row once Claude finishes; never over Claude's text | |
+| 4 | Edit a file through Claude | GIT section lists it with `+/-` within ~5 s | |
+| 5 | Connections | `mcp` row lists your servers (● connected, ○ not) within ~30 s; `hooks n ok` | |
+| 6 | Plain `claude` outside nook | Unchanged; nothing written to `~/.nook/sessions` | |
+| 7 | `nook uninstall` | `settings.json` back to the original | |

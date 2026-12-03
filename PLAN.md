@@ -293,13 +293,14 @@ Refined plan (2026-12-04):
 - **Dev**: `nook dev snapshot --fixtures <dir>` feeds committed fixture payloads through the real reducers for design comparison (real captured data, not invented numbers).
 - Agents: E (ingest, store, hook/statusline, setup), F (side panel sections, git and mcp readers, chip widget) in parallel, then G (wiring into the app). Opus reviews each batch.
 
-- [ ] `nook setup` installs hooks and statusLine into `~/.claude/settings.json` (merge, never overwrite; backup to `settings.json.nook-bak`; tag nook entries so uninstall removes only them).
-- [ ] Event tailer + transcript tailer → AppState reducers. Unit tests with the Phase 0 sample payloads committed under `crates/nook/tests/fixtures/`.
-- [ ] Usage section: context bar split, legend, compact marker, in/out/cost.
-- [ ] Limits section: 5-hour and weekly bars with pace marker, pace text, burn graph, `est` labels when estimated.
-- [ ] Todos, Git, Connections sections.
-- [ ] Cost per prompt chip on each user prompt line (overlay row under the PTY, or a gutter, whatever reads cleanly without fighting Claude Code's own rendering).
-- [ ] Top bar system stats.
+- [x] `nook setup` installs hooks and statusLine into `~/.claude/settings.json` (merge, never overwrite; backup to `settings.json.nook-bak`; tag nook entries so uninstall removes only them).
+- [x] Event tailer + transcript tailer → AppState reducers. Unit tests with the Phase 0 sample payloads committed under `crates/nook/tests/fixtures/`.
+- [x] Usage section: context bar split, legend, compact marker, in/out/cost.
+- [x] Limits section: 5-hour and weekly bars with pace marker, pace text, burn graph, `est` labels when estimated.
+- [x] Todos, Git, Connections sections.
+- [x] Cost per prompt chip on each user prompt line (overlay row under the PTY, or a gutter, whatever reads cleanly without fighting Claude Code's own rendering).
+- [x] Top bar system stats.
+- Note: 178 tests; reducers run on a sanitized real transcript (`tests/fixtures/transcript.jsonl`); `nook dev snapshot --fixtures` shows the captured session in the panel. `nook setup` was built and tested on temp files only: it has not been run on this machine, so live data appears once the user runs it. RAM 21.3 MB in Windows Terminal; `nook hook` 19 to 45 ms per call (budget 30, first calls slower). Chips and live panel need the manual checks in `docs/manual-test.md`.
 
 ### Phase 3: Agents + background
 - [ ] Agents tab: graph (main node, connectors, agent cards with status styles: running solid accent, done dim, queued dashed), timeline lanes colored by activity (read, edit, shell, thinking), selected agent panel (model, time, tokens, tool calls, task text, live log), `x` stop agent (send interrupt or message via PTY, whatever Claude Code supports; document), message an agent.
@@ -505,3 +506,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-03 | Plan | Added GitHub account repo picker + create repo, setup wizard, Explorer "Open with nook" (designs + 8.9 to 8.11) |
 | 2026-12-04 | 0 | Part B done on Windows 11 (Claude Code 2.1.325): captured payloads, findings, fixtures, section 6 filled in. Official rate limits and context % exist; no todo tool; hook input rewrite works. PTY: fixed blank pane (CSI 6n), keep `vt100`. RAM ≤ 9.9 MB |
 | 2026-12-04 | 1 | App shell: own VT input reader, PTY pane (Claude + pwsh), layout, bars, explorer with git markers, palette, dev snapshot. WT smoke run 21 MB. Manual checks pending |
+| 2026-12-04 | 2 | Ingest per pane (NOOK_PANE_ID), atomic status, setup/uninstall with statusLine chaining, reducers, side panel (usage, limits + pace + burn, todos, git, connections), pane header, prompt chips. RAM 21.3 MB. `nook setup` not yet run by the user |
