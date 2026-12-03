@@ -224,13 +224,28 @@ Phase 0 must confirm each row on this machine and record the real field names he
 Each phase ends with: checkboxes ticked, RAM measured and noted, commit, push.
 
 ### Phase 0: Spikes (no UI polish)
-- [ ] `cargo new` workspace, release profile, CI-free local build on Windows.
-- [ ] Hook logger: `nook hook <event>` appends raw stdin JSON to `~/.nook/spike/<event>.jsonl`. Install for all events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Notification`, `Stop`, `SubagentStop`, `SessionStart`, `SessionEnd`, `PreCompact`). Run a real Claude session that reads files, edits, runs a background command, spawns 2 subagents, writes todos.
-- [ ] Statusline logger: store raw JSON each call.
-- [ ] Record the real field names in section 6. Note which limit fields exist.
-- [ ] Check whether `PreToolUse` can modify `tool_input` (needed for the background wrapper).
-- [ ] PTY spike: run `claude` inside ConPTY, render with `vt100` + `tui-term`. Check colors, the input box, spinners, resize. Decide `vt100` vs `alacritty_terminal`.
-- [ ] Measure baseline RAM of the spike.
+
+Goal: learn exactly what this machine's Claude Code gives us, and prove the embedded pane works, before writing real features. Everything in this phase is throwaway-quality but committed, because later phases reuse the captured payloads as test fixtures.
+
+Part A, built in the cloud session (compiles on Linux and Windows):
+- [x] Cargo workspace, release profile, `crates/nook` binary with `clap` subcommands.
+- [x] `nook hook <event>`: reads stdin, appends `{"ts", "event", "payload"}` as one line to `~/.nook/spike/<event>.jsonl`, prints nothing, always exits 0 (a spike must never block Claude).
+- [x] `nook statusline`: appends the raw JSON to `~/.nook/spike/statusline.jsonl` and prints `nook spike · <model>` so the status line shows it is working.
+- [x] `nook spike install`: merges hooks for `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Notification`, `Stop`, `SubagentStop`, `SessionStart`, `SessionEnd`, `PreCompact` and a `statusLine` into `~/.claude/settings.json`. Backs up to `settings.json.nook-bak` first, never removes user entries, marks its own entries so they can be found. Refuses to replace an existing user `statusLine` unless `--force-statusline`.
+- [x] `nook spike uninstall`: removes only nook's entries, restores the user's previous `statusLine` if it saved one.
+- [x] `nook spike report`: reads the captured files and writes `docs/phase0-findings.md`: events seen with counts, union of JSON key paths per event, statusline key paths, and checks for the specific questions below.
+- [x] `nook spike pty [-- cmd args]`: ratatui screen that runs `claude` (or any command) in a PTY via `portable-pty`, parses with `vt100`, draws with `tui-term`, forwards keys, handles resize, and shows its own RAM and frame time in a 1-line header. `Ctrl+Q` quits.
+- [x] Unit tests for the settings merge and uninstall.
+
+Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
+- [ ] Build: `cargo build --release`.
+- [ ] `nook spike install`, then run the scripted Claude session in `docs/phase0-run.md` (reads, edits, a background command, todos, two subagents in parallel, one permission prompt).
+- [ ] `nook spike report` and commit `docs/phase0-findings.md` plus a trimmed fixture set in `crates/nook/tests/fixtures/` (strip any private file contents).
+- [ ] Answer in the findings file: (1) which statusline fields exist (cost, context, any rate-limit or reset fields)? (2) the todo tool name and its input shape, (3) the subagent tool name, its input, and how a subagent's own tool calls are identified (agent id on hook payloads, or only sidechain transcript entries), (4) does `Bash` input carry `run_in_background`, and can a `PreToolUse` hook rewrite `tool_input` (test with `hookSpecificOutput.updatedInput`)? (5) transcript path and the usage fields per assistant message.
+- [ ] `nook spike pty` with `claude` inside: check colors, input box, spinners, permission prompt, scrolling, resize, paste. Note anything broken. Decision: keep `vt100` or switch to `alacritty_terminal`.
+- [ ] Record RAM of `nook spike pty` (nook process only, idle and while Claude streams) in `docs/perf.md`.
+- [ ] `nook spike uninstall`, confirm `~/.claude/settings.json` is back to the original.
+- [ ] Update section 6 of this plan with the real field names, tick boxes, push.
 
 ### Phase 1: Shell of the app
 - [ ] Theme constants, layout grid, top bar, bottom bar, mode badges.
@@ -415,3 +430,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | Date | Phase | Note |
 |---|---|---|
 | 2026-12-03 | Plan | Designs approved, plan written |
+| 2026-12-03 | 0 | Phase 0 refined: part A (tools) in cloud, part B (capture) on Windows |
