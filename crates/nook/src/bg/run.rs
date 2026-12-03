@@ -43,13 +43,28 @@ fn new_id() -> String {
     format!("{:x}-{:x}", now_ms(), std::process::id())
 }
 
-/// First `bash` on PATH, skipping the WSL stub in System32.
+/// The WSL launchers (`System32\bash.exe`, `WindowsApps\bash.exe`) are not a usable bash.
+fn is_wsl_stub(dir: &std::path::Path) -> bool {
+    let d = dir.to_string_lossy().to_ascii_lowercase();
+    d.contains("\\windows\\system32") || d.contains("\\windowsapps")
+}
+
+/// Git for Windows' bash next to a `git.exe` (`<Git>\cmd\git.exe` -> `<Git>\bin\bash.exe`).
+fn git_bash_from(git_dir: &std::path::Path) -> Option<PathBuf> {
+    let root = git_dir.parent()?;
+    ["bin/bash.exe", "usr/bin/bash.exe"].iter().map(|r| root.join(r)).find(|p| p.is_file())
+}
+
+/// First usable `bash` on PATH: Git Bash found through `git.exe` first, never a WSL stub.
 fn bash_on_path() -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path) {
-        if dir.to_string_lossy().to_ascii_lowercase().contains("\\windows\\system32") {
-            continue;
-        }
+    let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
+    if cfg!(windows)
+        && let Some(b) = dirs.iter().filter(|d| d.join("git.exe").is_file()).find_map(|d| git_bash_from(d))
+    {
+        return Some(b);
+    }
+    for dir in dirs.iter().filter(|d| !is_wsl_stub(d)) {
         for name in ["bash.exe", "bash"] {
             let p = dir.join(name);
             if p.is_file() {
@@ -243,6 +258,26 @@ mod tests {
         assert_eq!(detect_port("see https://example:4321/x"), Some(4321));
         assert_eq!(detect_port("done in 12:30"), None);
         assert_eq!(detect_port("nothing here"), None);
+    }
+
+    #[test]
+    fn wsl_stubs_are_skipped() {
+        assert!(is_wsl_stub(std::path::Path::new(r"C:\WINDOWS\system32")));
+        assert!(is_wsl_stub(std::path::Path::new(r"C:\Users\x\AppData\Local\Microsoft\WindowsApps")));
+        assert!(!is_wsl_stub(std::path::Path::new(r"C:\Program Files\Git\usr\bin")));
+    }
+
+    #[test]
+    fn git_bash_found_next_to_git() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("cmd")).unwrap();
+        std::fs::create_dir_all(d.path().join("bin")).unwrap();
+        std::fs::write(d.path().join("bin").join("bash.exe"), "").unwrap();
+        assert_eq!(git_bash_from(&d.path().join("cmd")), Some(d.path().join("bin/bash.exe")));
+        // On this machine, whatever bash is picked must not be a WSL launcher.
+        if let Some(b) = find_bash() {
+            assert!(!is_wsl_stub(b.parent().unwrap()), "{b:?}");
+        }
     }
 
     #[test]

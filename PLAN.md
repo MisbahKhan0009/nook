@@ -315,10 +315,11 @@ Refined plan (2026-12-04):
 - **Badges and bars**: `agents ●n` (running agents) and `bg ●n` (running processes, `DANGER` when one failed) on the tabs; top-bar right text per tab (`agents 42.6k tok` and `2 running · 1 failed`); agent cost is not shown (no official per-agent cost; never invented).
 - Agents: H (agent tracking in `ingest`), I (`nook run`, hook rewrite, bg store), J (agents and bg screens, peek, badges in `ui`) in parallel, then K wires them into `app`.
 
-- [ ] Agents tab: graph (main node, connectors, agent cards with status styles: running solid accent, done dim, queued dashed), timeline lanes colored by activity (read, edit, shell, thinking), selected agent panel (model, time, tokens, tool calls, task text, live log), `x` stop agent (send interrupt or message via PTY, whatever Claude Code supports; document), message an agent.
-- [ ] Background: `nook run` wrapper (spawn, tee to `~/.nook/bg/<id>.log`, record pid, exit code, start time, which agent started it), list, live output with follow, search `/`, attach & type (wrapper only), send output to Claude (paste last N lines into the PTY as a prompt), copy, kill (confirm in-app, never a modal dialog).
-- [ ] `` Ctrl+` `` peek overlay.
-- [ ] Badges on tabs.
+- [x] Agents tab: graph (main node, connectors, agent cards with status styles: running solid accent, done dim, queued dashed), timeline lanes colored by activity (read, edit, shell, thinking), selected agent panel (model, time, tokens, tool calls, task text, live log), `x` stop agent (send interrupt or message via PTY, whatever Claude Code supports; document), message an agent.
+- [x] Background: `nook run` wrapper (spawn, tee to `~/.nook/bg/<id>.log`, record pid, exit code, start time, which agent started it), list, live output with follow, search `/`, attach & type (wrapper only), send output to Claude (paste last N lines into the PTY as a prompt), copy, kill (confirm in-app, never a modal dialog).
+- [x] `` Ctrl+` `` peek overlay.
+- [x] Badges on tabs.
+- Note: 283 tests; agents tracked from the real Phase 0 capture (sanitized fixtures); `nook dev snapshot --screen agents|bg --fixtures` match the designs' layout. `nook run` checked by hand: Git Bash picked (the WSL `bash` stubs are skipped), exit code passed through, stdout/stderr split, port seen. Not yet seen with a live Claude: the hook rewrite and its permission prompt, stop/message typed into Claude, OSC 52 copy, Alt+` peek. RAM 21.6 MB.
 
 ### Phase 4: Review + notifications
 - [ ] Review tab: changed files list with reviewed state, unified/split diff, hide whitespace, approve file, revert hunk (`git apply -R` on that hunk, ask first), notes on lines, send notes to Claude in one prompt.
@@ -520,3 +521,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 0 | Part B done on Windows 11 (Claude Code 2.1.325): captured payloads, findings, fixtures, section 6 filled in. Official rate limits and context % exist; no todo tool; hook input rewrite works. PTY: fixed blank pane (CSI 6n), keep `vt100`. RAM ≤ 9.9 MB |
 | 2026-12-04 | 1 | App shell: own VT input reader, PTY pane (Claude + pwsh), layout, bars, explorer with git markers, palette, dev snapshot. WT smoke run 21 MB. Manual checks pending |
 | 2026-12-04 | 2 | Ingest per pane (NOOK_PANE_ID), atomic status, setup/uninstall with statusLine chaining, reducers, side panel (usage, limits + pace + burn, todos, git, connections), pane header, prompt chips. RAM 21.3 MB. `nook setup` not yet run by the user |
+| 2026-12-04 | 3 | Agents tab (graph, timeline, detail, stop/message via Claude), `nook run` wrapper with job object and readable hook rewrite (no permission bypass), bg tab, Alt+` peek, badges. RAM 21.6 MB |

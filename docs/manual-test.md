@@ -36,3 +36,19 @@ First run `target\release\nook.exe setup` (backs up `~/.claude/settings.json` to
 | 5 | Connections | `mcp` row lists your servers (● connected, ○ not) within ~30 s; `hooks n ok` | |
 | 6 | Plain `claude` outside nook | Unchanged; nothing written to `~/.nook/sessions` | |
 | 7 | `nook uninstall` | `settings.json` back to the original | |
+
+## Phase 3: agents and background
+
+Needs `nook setup` (Phase 2). Background wrapping can be turned off with `bg_wrapper = false` in `~/.nook/config.toml`.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Ask Claude to run two agents in parallel | `agents ●2` badge; Alt+2 shows cards running then done, timeline lanes, detail with live log and tokens | |
+| 2 | Tab / arrows on the agents tab, `v` | Selection moves; list mode toggles | |
+| 3 | `x` on a running background agent, `y` | Claude's input shows `Stop background task <id> … with TaskStop.`; Enter stops it | |
+| 4 | `i`, type a message, Enter | Claude receives `Send this message to agent <id> with SendMessage: …` | |
+| 5 | Ask Claude to start `npm run dev` (or any long command) in the background | Approval prompt (if any) shows `nook.exe run … -- '<your command>'` readably; the bg tab shows it within a second, output streams, port shown | |
+| 6 | Auto mode | The wrapped background command is not denied (if it is, set `bg_wrapper = false` and note it here) | |
+| 7 | Bg keys: `f`, `/` + `n`, `a` type + Enter, `s`, `c`, `k` + `y` | Follow toggles; search highlights; typed line reaches the process; output pasted into Claude (not sent); clipboard has the output; process tree killed | |
+| 8 | Alt+` from the Claude tab | Peek overlay opens and closes | |
+| 9 | Claude stops a background task itself (TaskStop) | The process and its children end; bg shows it stopped | |
