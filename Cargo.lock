@@ -1174,6 +1174,7 @@ dependencies = [
  "clap",
  "crossterm",
  "dirs",
+ "nook-games",
  "portable-pty",
  "ratatui",
  "rodio",
