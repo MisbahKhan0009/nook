@@ -67,3 +67,19 @@ Needs `nook setup` (Phase 2). Background wrapping can be turned off with `bg_wra
 | 8 | Claude finishes while nook is focused | Toast top right, gone after 6 s | |
 | 9 | Claude asks for approval while another window is focused | Windows toast "Claude needs approval" (from Windows PowerShell); nothing in `~/.nook/notify.log` | |
 | 10 | Click `notify` in the bottom bar | Toggles; no toasts while off | |
+
+## Phase 5: launcher, repos, time
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Run bare `nook` | Launcher: recent workspaces with branch and dirty marker, Open folder and GitHub repos cards | |
+| 2 | Type to filter, `1`-`9`, `Del` | List filters; number opens that workspace; Del forgets it (gone from `~/.nook/recent.json`) | |
+| 3 | Paste a folder path, then a github.com URL | Path opens; URL clones into `clone_dir` (or `~/projects`) with live status, then opens | |
+| 4 | Ctrl+O in the launcher | Folder browser: drives, → into, ← up, typing filters, Enter opens | |
+| 5 | Ctrl+G | Owners from every `gh` account and its orgs; repos listed (cached on the second open); ✓ on ones already on this PC | |
+| 6 | Enter on a repo not on this PC | `gh repo clone` progress, then nook opens it | |
+| 7 | Ctrl+N, fill the form, Ctrl+Enter | Repo created on GitHub, cloned and opened; gh errors shown inline | |
+| 8 | Tab to owners, `r`; then `a` | Refresh runs; `a` explains `gh auth login` | |
+| 9 | Inside a workspace (explorer focused): Ctrl+R, pick another workspace | It opens in a new Windows Terminal tab; this Claude session keeps running | |
+| 10 | Work for 15 min, then Ctrl+P → time | Today timeline and week bars show that time; Claude minutes counted as Claude active | |
+| 11 | `d` `w` `m`, ← →, `e` | Views switch; ranges move; CSV written to `~/.nook/time-<range>.csv` | |

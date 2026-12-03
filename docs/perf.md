@@ -12,5 +12,7 @@ nook process only (private working set). The `claude` CLI is a separate process 
 | 2026-12-04 | 2 | same | `nook` workspace, Claude idle, side panel workers running, 10 samples over 5 s | 21.3 | Working set; private 8.2; 15 threads. `nook hook Stop` 19.2 to 44.8 ms over 10 runs |
 | 2026-12-04 | 3 | same | `nook` workspace, Claude idle, side panel + bg poller (150 ms) running, 10 samples over 5 s | 21.6 | Working set; private 8.5; 16 to 17 threads; CPU 0.02 s over 5 s |
 | 2026-12-04 | 4 | same | `nook` workspace, Claude idle, review diff loaded in the background, 10 samples over 5 s | 21.7 | Working set; private 8.6; 16 to 17 threads; CPU 0.03 s over 5 s |
+| 2026-12-04 | 5 | same | `nook` workspace, Claude idle, recent touched, time tracker on, 23 samples over 23 s | 24.2 | Working set (max 24.4); private 9.3. Under the 25 MB budget but close: watch it in Phase 6 |
+| 2026-12-04 | 5 | same | bare `nook` (launcher only, recent rows with git marks), 12 samples over 12 s | 11.1 | Working set; private 2.1. Budget 12 MB |
 
 Windows trims the working set of an idle process, so the working set drops below the startup value after a while; private bytes (committed memory) stayed at 2.7 to 2.8 MB throughout. All well under the 25 MB workspace budget.

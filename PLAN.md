@@ -347,9 +347,10 @@ Refined plan (2026-12-04):
 - **Time screen** (`Ctrl+P` → time): day / week / month (`d w m`), ←→ previous / next, week: total with change vs last week, Claude active vs you only, stacked bars by day, share by project; today timeline; last 4 weeks heatmap; month summary (total, daily average, longest day, top project); `e` exports CSV to `~/.nook/time-<range>.csv`. Numbers come only from the log; empty ranges show `–`.
 - Agents: P (recent, time log + aggregates, folder browser model), G (gh: accounts, owners, repos, cache, local markers, clone, create, auth login command), Q (launcher, folder browser, repos and time screens in `ui`) in parallel, then R wires them into `app` and `main`.
 
-- [ ] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser.
-- [ ] Repos screen (8.9): owners from all connected accounts, repo list with search, local-clone markers, clone and open, create new repo and open. No URL typing, no folder dialogs.
-- [ ] Time tracking (8.7) + Time screen (day/week/month, stacked day bars, project share bars, today timeline, 4-week heatmap, month summary, CSV export).
+- [x] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser.
+- [x] Repos screen (8.9): owners from all connected accounts, repo list with search, local-clone markers, clone and open, create new repo and open. No URL typing, no folder dialogs.
+- [x] Time tracking (8.7) + Time screen (day/week/month, stacked day bars, project share bars, today timeline, 4-week heatmap, month summary, CSV export).
+- Note: 543 tests (launcher keys on a temp recent file, repos with a fake `gh` incl. clone and create output, time model and CSV, tracker to a temp log); `nook dev snapshot --screen launcher|folders|repos|time` checked against the designs. Deviations: `a` on the repos owners column explains `gh auth login` instead of running it in an overlay (the device login moves to the Phase 7 wizard); folder listing is synchronous; pasted git URLs clone only from github.com. Not yet seen live: a real `wt` new tab from Ctrl+R, a real `gh repo clone`/`create`, and the time log over a working day. RAM 24.2 MB workspace (budget 25), 11.1 MB launcher (budget 12).
 
 ### Phase 6: Fun tab
 Refined plan (2026-12-04):
@@ -551,3 +552,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 2 | Ingest per pane (NOOK_PANE_ID), atomic status, setup/uninstall with statusLine chaining, reducers, side panel (usage, limits + pace + burn, todos, git, connections), pane header, prompt chips. RAM 21.3 MB. `nook setup` not yet run by the user |
 | 2026-12-04 | 3 | Agents tab (graph, timeline, detail, stop/message via Claude), `nook run` wrapper with job object and readable hook rewrite (no permission bypass), bg tab, Alt+` peek, badges. RAM 21.6 MB |
 | 2026-12-04 | 4 | Review tab (diff, reviewed state, revert hunk, notes to Claude, commit reviewed files, P push), in-app toasts + native toast when unfocused. RAM 21.7 MB |
+| 2026-12-04 | 5 | Launcher on bare `nook`, recent list, folder browser, repos via `gh` (owners, cache, clone, create), Ctrl+R/O/G overlays opening other workspaces in a new WT tab, time tracking to `time.jsonl` and the time screen with CSV export. RAM 24.2 MB, launcher 11.1 MB |
