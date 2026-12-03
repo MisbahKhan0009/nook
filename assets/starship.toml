@@ -1,0 +1,71 @@
+# nook's Starship prompt theme (design/Prompt.dc.html, palette from PLAN.md section 5).
+#
+# `nook setup` copies this file to ~/.nook/starship.toml and adds one line to the
+# PowerShell profile that points Starship at it, then starts it:
+#
+#   $env:STARSHIP_CONFIG = "$HOME\.nook\starship.toml"
+#   Invoke-Expression (&starship init powershell)
+#
+# Your own ~/.config/starship.toml is not touched. `nook uninstall` removes the profile lines.
+#
+# Colours: accent #7AB86B, muted #858D9A, text 2 #BBC1CB, warn #D4A35A, danger #D97A6C.
+# The right side is a `fill` because PowerShell has no right prompt.
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+format = '[╭─](#858D9A) $directory$git_branch$git_status$fill $cmd_duration$status$time$line_break[╰─](#858D9A)$character'
+
+# ◆ folder (accent, bold). Inside a git repo: the repo folder, then the path below it (muted).
+# Starship cannot print the parent directory after the folder, so the parent is not shown.
+[directory]
+truncation_length = 1
+truncate_to_repo = false
+style = 'bold #7AB86B'
+read_only = ' ro'
+read_only_style = '#D4A35A'
+repo_root_style = 'bold #7AB86B'
+format = '[◆ $path]($style)[$read_only]($read_only_style) '
+repo_root_format = '[◆ $repo_root]($repo_root_style)[$path](#858D9A)[$read_only]($read_only_style) '
+
+[git_branch]
+symbol = '⎇ '
+format = '[$symbol$branch(:$remote_branch)](#BBC1CB) '
+
+# ↑n ahead (accent), ●n changed (warn). Modified, staged and untracked each show their own count.
+[git_status]
+format = '([$ahead_behind](#7AB86B) )([$all_status](#D4A35A) )'
+ahead = '↑${count}'
+behind = '↓${count}'
+diverged = '↑${ahead_count}↓${behind_count}'
+up_to_date = ''
+conflicted = '!${count}'
+untracked = '●${count}'
+stashed = ''
+modified = '●${count}'
+staged = '●${count}'
+renamed = ''
+deleted = '●${count}'
+typechanged = ''
+
+[fill]
+symbol = ' '
+
+[cmd_duration]
+min_time = 500
+format = '[$duration · ](#858D9A)'
+
+# `exit N` after a failed command (danger), nothing on success.
+[status]
+disabled = false
+format = '[exit $status](#D97A6C)[ · ](#858D9A)'
+
+[time]
+disabled = false
+time_format = '%H:%M'
+format = '[$time](#858D9A)'
+
+# ❯ green, red after a failed command.
+[character]
+success_symbol = '[❯](#7AB86B)'
+error_symbol = '[❯](#D97A6C)'

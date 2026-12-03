@@ -19,6 +19,7 @@ pub mod mcp;
 pub mod repos;
 pub mod review;
 pub mod screen_bar;
+pub mod setup;
 pub mod side_panel;
 pub mod snapshot;
 pub mod time;
@@ -64,3 +65,5 @@ pub use repos::{FormView, RepoRow, ReposFocus, ReposView, SelectedView, Tone, re
 pub use screen_bar::{ScreenTopBar, screen_top_bar};
 #[allow(unused_imports)]
 pub use time::{CalDay, DayBar, MonthCal, MonthStats, ProjectRow, TimeMode, TimeView, TodayView, time_hints, time_screen};
+#[allow(unused_imports)]
+pub use setup::{AccountRow, Block, CheckRow, CheckState, SetupView, StepCard, StepRow, StepState, setup_hints, setup_screen};
