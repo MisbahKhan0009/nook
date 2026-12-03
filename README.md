@@ -11,4 +11,4 @@ A small, fast workspace for Claude Code that runs inside your terminal on Window
 
 Built in Rust with ratatui. Target: a few tens of MB of RAM for nook itself.
 
-Status: planning. See [PLAN.md](PLAN.md) and the screens in [design/](design/).
+Status: Phase 0. See [PLAN.md](PLAN.md), the screens in [design/](design/), and [docs/phase0-run.md](docs/phase0-run.md) to run the spike on Windows.

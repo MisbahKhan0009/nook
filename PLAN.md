@@ -236,6 +236,7 @@ Part A, built in the cloud session (compiles on Linux and Windows):
 - [x] `nook spike report`: reads the captured files and writes `docs/phase0-findings.md`: events seen with counts, union of JSON key paths per event, statusline key paths, and checks for the specific questions below.
 - [x] `nook spike pty [-- cmd args]`: ratatui screen that runs `claude` (or any command) in a PTY via `portable-pty`, parses with `vt100`, draws with `tui-term`, forwards keys, handles resize, and shows its own RAM and frame time in a 1-line header. `Ctrl+Q` quits.
 - [x] Unit tests for the settings merge and uninstall.
+- Note: built, tested (8 tests) and smoke-tested on Linux. Release binary 1.4 MB, `spike pty` 6.5 MB RAM on Linux. Windows compile not yet verified (the cloud sandbox can't download the Windows std library), so part B starts with the first Windows build.
 
 Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
 - [ ] Build: `cargo build --release`.
@@ -431,3 +432,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 |---|---|---|
 | 2026-12-03 | Plan | Designs approved, plan written |
 | 2026-12-03 | 0 | Phase 0 refined: part A (tools) in cloud, part B (capture) on Windows |
+| 2026-12-03 | 0 | Part A done: capture hooks, statusline, install/uninstall, report, PTY spike. Run guide in docs/phase0-run.md |
