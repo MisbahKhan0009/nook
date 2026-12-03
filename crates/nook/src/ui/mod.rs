@@ -9,6 +9,7 @@ pub mod boxes;
 pub mod chip;
 pub mod draw;
 pub mod fmt;
+pub mod fun;
 pub mod glyph_ext;
 pub mod gitinfo;
 pub mod folders;
@@ -49,6 +50,8 @@ pub use agents::{AgentsView, CardStatus, CardView, DetailView, LaneRole, LaneVie
 pub use bg::{BgView, OutputView, ProcState, ProcView, bg_hints, bg_screen, peek_overlay};
 #[allow(unused_imports)]
 pub use review::{CommitView, DiffKind, DiffRow, FileView, NoteView, ReviewView, review_header_hints, review_hints, review_screen};
+#[allow(unused_imports)]
+pub use fun::{Fact, FunView, GameRow, GroupView, MusicBoxView, fun_header_right, fun_hints, fun_screen};
 #[allow(unused_imports)]
 pub use toast::{ToastKind, ToastView, toasts};
 #[allow(unused_imports)]
