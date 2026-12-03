@@ -332,9 +332,10 @@ Refined plan (2026-12-04):
 - **Top bar on review**: `branch ← n files · +a -b`. Badge `review ●n` (amber) = files not yet reviewed.
 - Agents: L (review backend: diff, state, revert, notes, commit), M (review screen + toast widget in `ui`), N (notifications backend) in parallel, then O wires them into `app`.
 
-- [ ] Review tab: changed files list with reviewed state, unified/split diff, hide whitespace, approve file, revert hunk (`git apply -R` on that hunk, ask first), notes on lines, send notes to Claude in one prompt.
-- [ ] Commit box: Claude drafts the message (ask via PTY or reuse last summary), user edits, `Ctrl+Enter` commits reviewed files with the user's git identity, `Ctrl+Shift+Enter` commits and pushes. Never add co-author trailers.
-- [ ] Notifications: toast on `Stop` (finished) and `Notification` (needs approval / waiting), include project name and one line; click focuses Windows Terminal (best effort). Toggle in bottom bar / config.
+- [x] Review tab: changed files list with reviewed state, unified/split diff, hide whitespace, approve file, revert hunk (`git apply -R` on that hunk, ask first), notes on lines, send notes to Claude in one prompt.
+- [x] Commit box: Claude drafts the message (ask via PTY or reuse last summary), user edits, `Ctrl+Enter` commits reviewed files with the user's git identity, `Ctrl+Shift+Enter` commits and pushes. Never add co-author trailers.
+- [x] Notifications: toast on `Stop` (finished) and `Notification` (needs approval / waiting), include project name and one line; click focuses Windows Terminal (best effort). Toggle in bottom bar / config.
+- Note: 373 tests (diff parser, temp-repo revert/commit/push, key routing, toast transitions); `nook dev snapshot --screen review` on this repo matches the design. Ctrl+Shift+Enter reaches nook as Ctrl+Enter in Windows Terminal, so push is `P` after a commit. Native toast spawn checked (`manual_toast`); its look and the focus rule still need a person. RAM 21.7 MB.
 
 ### Phase 5: Launcher, recent, time tracking
 - [ ] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser.
@@ -532,3 +533,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 1 | App shell: own VT input reader, PTY pane (Claude + pwsh), layout, bars, explorer with git markers, palette, dev snapshot. WT smoke run 21 MB. Manual checks pending |
 | 2026-12-04 | 2 | Ingest per pane (NOOK_PANE_ID), atomic status, setup/uninstall with statusLine chaining, reducers, side panel (usage, limits + pace + burn, todos, git, connections), pane header, prompt chips. RAM 21.3 MB. `nook setup` not yet run by the user |
 | 2026-12-04 | 3 | Agents tab (graph, timeline, detail, stop/message via Claude), `nook run` wrapper with job object and readable hook rewrite (no permission bypass), bg tab, Alt+` peek, badges. RAM 21.6 MB |
+| 2026-12-04 | 4 | Review tab (diff, reviewed state, revert hunk, notes to Claude, commit reviewed files, P push), in-app toasts + native toast when unfocused. RAM 21.7 MB |

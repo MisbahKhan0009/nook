@@ -52,3 +52,18 @@ Needs `nook setup` (Phase 2). Background wrapping can be turned off with `bg_wra
 | 7 | Bg keys: `f`, `/` + `n`, `a` type + Enter, `s`, `c`, `k` + `y` | Follow toggles; search highlights; typed line reaches the process; output pasted into Claude (not sent); clipboard has the output; process tree killed | |
 | 8 | Alt+` from the Claude tab | Peek overlay opens and closes | |
 | 9 | Claude stops a background task itself (TaskStop) | The process and its children end; bg shows it stopped | |
+
+## Phase 4: review and notifications
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Alt+4 with uncommitted changes | Files with +/-, diff with hunk headers, green added rows; `review ●n` badge | |
+| 2 | `]` `[`, `j` `k`, `u`, `w` | Hunk jumps, cursor moves, split view, whitespace hidden | |
+| 3 | `x` then `y` on a hunk | Only that hunk is reverted in the file | |
+| 4 | `n` note, Enter, then `S` | Note listed; Claude receives one "Review notes:" prompt | |
+| 5 | `d` | Claude drafts a message; it appears in the commit box | |
+| 6 | `a` on two files, `c`, Ctrl+Enter | Only those two files committed, as you, no co-author line; commit hooks run | |
+| 7 | `P` | `git push` runs; result shown | |
+| 8 | Claude finishes while nook is focused | Toast top right, gone after 6 s | |
+| 9 | Claude asks for approval while another window is focused | Windows toast "Claude needs approval" (from Windows PowerShell); nothing in `~/.nook/notify.log` | |
+| 10 | Click `notify` in the bottom bar | Toggles; no toasts while off | |
