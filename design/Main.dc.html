@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#d3d8df">fund-hub</span>
+<div style="display:flex;gap:2px">
+<span style="padding:0 12px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:28px">claude</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">agents <span style="color:#7ab86b">●3</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">bg <span style="color:#7ab86b">●2</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">review <span style="color:#d4a35a">●4</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">shell</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">fun</span>
+</div>
+<span style="flex:1"></span>
+<span style="color:#858d9a">cpu <span style="color:#d3d8df">21%</span></span>
+<span style="color:#858d9a">ram <span style="color:#d3d8df">7.9/16G</span></span>
+<span style="color:#858d9a">nook <span style="color:#7ab86b">14MB</span></span>
+<span style="color:#858d9a">net <span style="color:#d3d8df">↓18.4 ↑4.2</span></span>
+<span style="color:#858d9a">20:14</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="width:268px;flex-shrink:0;background:#1a1f29;border-right:1px solid #262d38;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 14px;border-bottom:1px solid #262d38"><span class="h">Explorer</span><span style="color:#858d9a">fund-hub</span></div>
+<div style="padding:8px 0;white-space:pre;color:#bbc1cb">
+<div style="padding:0 14px"><span style="color:#858d9a">▾</span> .claude</div>
+<div style="padding:0 14px"><span style="color:#858d9a">▾</span> src</div>
+<div style="padding:0 14px">  <span style="color:#858d9a">▾</span> components</div>
+<div style="padding:0 14px;display:flex;justify-content:space-between;background:#262d38;border-left:3px solid #7ab86b;padding-left:11px"><span style="color:#d3d8df">      FundTable.vue</span><span style="color:#d4a35a">M</span></div>
+<div style="padding:0 14px;display:flex;justify-content:space-between"><span>      DeadlineChip.vue</span><span style="color:#7ab86b">A</span></div>
+<div style="padding:0 14px">      FundCard.vue</div>
+<div style="padding:0 14px">      Sidebar.vue</div>
+<div style="padding:0 14px">  <span style="color:#858d9a">▾</span> composables</div>
+<div style="padding:0 14px;display:flex;justify-content:space-between"><span>      useRouteQuery.ts</span><span style="color:#7ab86b">A</span></div>
+<div style="padding:0 14px">      useFunds.ts</div>
+<div style="padding:0 14px">  <span style="color:#858d9a">▸</span> pages</div>
+<div style="padding:0 14px">  <span style="color:#858d9a">▸</span> server</div>
+<div style="padding:0 14px">    app.vue</div>
+<div style="padding:0 14px"><span style="color:#858d9a">▾</span> tests</div>
+<div style="padding:0 14px;display:flex;justify-content:space-between"><span>    FundTable.spec.ts</span><span style="color:#d4a35a">M</span></div>
+<div style="padding:0 14px">  CLAUDE.md</div>
+<div style="padding:0 14px">  nuxt.config.ts</div>
+<div style="padding:0 14px">  package.json</div>
+<div style="padding:0 14px">  PLAN.md</div>
+</div>
+<span style="flex:1"></span>
+<div style="padding:8px 14px;border-top:1px solid #262d38;color:#858d9a">3 changed · 2 new</div>
+</div>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#1a1f29">
+<div style="display:flex;justify-content:space-between;padding:6px 18px;border-bottom:1px solid #262d38"><span class="h" style="color:#7ab86b">Claude Code</span><span style="color:#858d9a">opus 5.5 · session 3h12m</span></div>
+<div style="flex:1;padding:16px 22px;display:flex;flex-direction:column;gap:14px;white-space:pre-wrap">
+<div style="display:flex;justify-content:space-between;gap:16px;white-space:normal"><span><span style="color:#858d9a">&gt;</span> add a deadline filter to the funding table and keep it in the URL</span><span style="flex-shrink:0;font-size:12px;color:#858d9a;background:#14181f;padding:0 8px">18.2k tok · <span style="color:#d3d8df">$0.31</span> · 42s</span></div>
+<div><span style="color:#7ab86b">●</span> Read(<span style="color:#bbc1cb">src/components/FundTable.vue</span>)
+<span style="color:#858d9a">  ⎿  Read 214 lines</span></div>
+<div><span style="color:#7ab86b">●</span> Update(<span style="color:#bbc1cb">src/components/FundTable.vue</span>)
+<span style="color:#858d9a">  ⎿  Updated with 18 additions and 3 removals</span>
+<div style="margin:6px 0 0 30px;background:#14181f;border:1px solid #262d38;padding:8px 12px;font-size:12px;line-height:19px"><span style="color:#858d9a">141  </span>  const props = defineProps&lt;{ rows: Fund[] }&gt;()
+<span style="color:#858d9a">142 </span><span style="color:#7ab86b">+ const deadline = useRouteQuery('deadline', 'all')</span>
+<span style="color:#858d9a">143 </span><span style="color:#7ab86b">+ const visible = computed(() =&gt; filterByDeadline(props.rows, deadline.value))</span>
+<span style="color:#858d9a">156 </span><span style="color:#d97a6c">- &lt;tr v-for="f in rows" :key="f.id"&gt;</span>
+<span style="color:#858d9a">156 </span><span style="color:#7ab86b">+ &lt;tr v-for="f in visible" :key="f.id"&gt;</span></div></div>
+<div><span style="color:#7ab86b">●</span> Bash(<span style="color:#bbc1cb">npm run test -- FundTable</span>)
+<span style="color:#858d9a">  ⎿  </span><span style="color:#7ab86b">12 passed</span><span style="color:#858d9a"> (1.4s)</span></div>
+<div><span style="color:#7ab86b">●</span> Done. The table now filters by deadline (7 days, 30 days, all) and the choice is stored in <span style="color:#7ab86b">?deadline=</span>, so it survives a reload.</div>
+</div>
+<div style="margin:0 18px 14px;border:1px solid #323944;padding:10px 14px;display:flex;gap:10px"><span style="color:#7ab86b">&gt;</span><span style="color:#858d9a">Ask Claude, or type / for commands</span></div>
+<div style="display:flex;justify-content:space-between;padding:0 22px 10px;font-size:12px;color:#858d9a"><span>shift+tab plan mode · @ file · ! shell</span><span>auto-accept off</span></div>
+</div>
+
+<div style="width:316px;flex-shrink:0;background:#1a1f29;border-left:1px solid #262d38;display:flex;flex-direction:column;white-space:pre">
+<div style="padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">Usage</span></div>
+<div style="padding:10px 16px 12px;display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;justify-content:space-between"><span style="color:#858d9a">context</span><span>124k / 200k <span style="color:#7ab86b">62%</span></span></div>
+<div style="font-size:13px;letter-spacing:-1px"><span style="color:#4b6650">██████</span><span style="color:#7ab86b">██████████████</span><span style="color:#bbc1cb">██████████</span><span style="color:#323944">██████</span><span style="color:#d4a35a">▕</span><span style="color:#323944">████</span></div>
+<div style="font-size:12px;color:#858d9a"><span style="color:#4b6650">■</span> sys 26k <span style="color:#7ab86b">■</span> files 58k <span style="color:#bbc1cb">■</span> chat 40k <span style="color:#d4a35a">▕</span> compact</div>
+<div style="display:flex;justify-content:space-between;margin-top:4px"><span style="color:#858d9a">in / out · cost</span><span>1.92M / 86k · $4.18</span></div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Limits</span><span style="color:#858d9a">┃ = pace</span></div>
+<div style="padding:10px 16px 12px;display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;justify-content:space-between"><span style="color:#858d9a">5-hour</span><span>48% <span style="color:#858d9a">· resets 22:00</span></span></div>
+<div style="font-size:13px;letter-spacing:-1px"><span style="color:#7ab86b">█████████████████</span><span style="color:#323944">██████</span><span style="color:#d3d8df">┃</span><span style="color:#323944">███████████</span></div>
+<div style="color:#7ab86b;font-size:12px">▼ 17% under pace · lasts past reset</div>
+<div style="color:#7ab86b;line-height:16px;margin-top:2px">⣀⣀⣠⣤⣴⣶⣦⣤⣀⣀⣠⣴⣾⣶⣤⣀⣀⣀⣠⣤</div>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#858d9a;line-height:16px"><span>17:00</span><span>burn / 15 min</span><span>now</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:8px"><span style="color:#858d9a">weekly</span><span style="color:#d4a35a">81% <span style="color:#858d9a">· resets Mon</span></span></div>
+<div style="font-size:13px;letter-spacing:-1px"><span style="color:#d4a35a">████████████████████████</span><span style="color:#d3d8df">┃</span><span style="color:#d4a35a">████</span><span style="color:#323944">██████</span></div>
+<div style="color:#d4a35a;font-size:12px">▲ 11% over pace · runs out Sun ~18:00</div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Todos</span><span style="color:#858d9a">3 / 5</span></div>
+<div style="padding:10px 16px 12px">
+<div style="color:#858d9a"><span style="color:#7ab86b">✓</span> read FundTable.vue</div>
+<div style="color:#858d9a"><span style="color:#7ab86b">✓</span> add useRouteQuery</div>
+<div style="color:#858d9a"><span style="color:#7ab86b">✓</span> wire filter + tests</div>
+<div><span style="color:#7ab86b">▸</span> add DeadlineChip styles</div>
+<div style="color:#bbc1cb"><span style="color:#858d9a">○</span> update PLAN.md</div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Git</span><span>main <span style="color:#7ab86b">↑2</span> <span style="color:#858d9a">↓0</span></span></div>
+<div style="padding:10px 16px 12px">
+<div style="display:flex;justify-content:space-between"><span><span style="color:#d4a35a">M</span> FundTable.vue</span><span><span style="color:#7ab86b">+18</span> <span style="color:#d97a6c">-3</span></span></div>
+<div style="display:flex;justify-content:space-between"><span><span style="color:#7ab86b">A</span> useRouteQuery.ts</span><span style="color:#7ab86b">+41</span></div>
+<div style="display:flex;justify-content:space-between"><span><span style="color:#7ab86b">A</span> DeadlineChip.vue</span><span style="color:#7ab86b">+27</span></div>
+<div style="display:flex;justify-content:space-between"><span><span style="color:#d4a35a">M</span> FundTable.spec.ts</span><span><span style="color:#7ab86b">+22</span> <span style="color:#d97a6c">-1</span></span></div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Connections</span><span style="color:#858d9a">/mcp</span></div>
+<div style="padding:10px 16px 12px">
+<div style="display:flex;justify-content:space-between"><span style="color:#858d9a">mcp</span><span><span style="color:#7ab86b">●</span> github  <span style="color:#7ab86b">●</span> figma  <span style="color:#858d9a">○ slack</span></span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#858d9a">hooks</span><span><span style="color:#7ab86b">5 ok</span>  <span style="color:#d97a6c">1 failed</span></span></div>
+<div style="font-size:12px;color:#d97a6c">PostToolUse · prettier: exit 2 · 20:09</div>
+</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">CLAUDE</span>
+<span><span style="color:#d3d8df">^P</span> palette</span>
+<span><span style="color:#d3d8df">^R</span> recent</span>
+<span><span style="color:#d3d8df">^O</span> open folder</span>
+<span><span style="color:#d3d8df">^G</span> clone</span>
+<span><span style="color:#d3d8df">^B</span> sidebar</span>
+<span><span style="color:#d3d8df">^`</span> shell</span>
+<span style="flex:1"></span>
+<span><span style="color:#7ab86b">◉</span> notify when done or waiting</span>
+<span>pwsh 7.4 · main</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

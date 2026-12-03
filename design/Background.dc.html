@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook background processes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#858d9a">~/dev/<span style="color:#d3d8df">fund-hub</span></span>
+<div style="display:flex;gap:2px">
+<span style="padding:0 12px;color:#858d9a;line-height:30px">claude</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">agents <span style="color:#7ab86b">●3</span></span>
+<span style="padding:0 12px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:28px">bg <span style="color:#7ab86b">●2</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">shell</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">git</span>
+</div>
+<span style="flex:1"></span>
+<span style="color:#858d9a">2 running · 1 failed</span>
+<span style="color:#858d9a">20:14</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="width:520px;flex-shrink:0;background:#1a1f29;border-right:1px solid #262d38;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">Processes Claude started</span><span style="color:#858d9a">this session</span></div>
+<div style="display:flex;flex-direction:column">
+<sc-for list="{{procs}}" as="p" hint-placeholder-count="5">
+<div style="padding:10px 16px 10px 13px;border-bottom:1px solid #262d38;border-left:3px solid {{p.edge}};background:{{p.bg}};display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;justify-content:space-between"><span><span style="color:{{p.c}}">{{p.icon}}</span>  {{p.cmd}}</span><span style="color:{{p.c}}">{{p.state}}</span></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#858d9a"><span>{{p.by}}</span><span>{{p.meta}}</span></div>
+</div>
+</sc-for>
+</div>
+<span style="flex:1"></span>
+<div style="padding:10px 16px;border-top:1px solid #262d38;font-size:12px;color:#858d9a">Shown the moment Claude runs a command in the background. Nothing runs hidden.</div>
+</div>
+
+<div style="flex:1;min-width:0;background:#1a1f29;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 18px;border-bottom:1px solid #262d38"><span class="h" style="color:#7ab86b">npm run dev · output</span><span style="color:#858d9a">pid 18244 · 12:41 · port 3000</span></div>
+<div style="flex:1;padding:14px 20px;white-space:pre;font-size:12px;line-height:19px;color:#bbc1cb;background:#14181f;margin:14px 18px;border:1px solid #262d38;overflow:hidden">
+<span style="color:#858d9a">20:01:52</span>  Nuxt 3.15 with Nitro
+<span style="color:#858d9a">20:01:53</span>    ➜ Local:    <span style="color:#7ab86b">http://localhost:3000/</span>
+<span style="color:#858d9a">20:01:53</span>    ➜ Network:  use --host to expose
+<span style="color:#858d9a">20:01:55</span>  <span style="color:#7ab86b">✔</span> Vite client built in 812ms
+<span style="color:#858d9a">20:01:56</span>  <span style="color:#7ab86b">✔</span> Nitro server built in 1104ms
+<span style="color:#858d9a">20:09:14</span>  <span style="color:#858d9a">[vite]</span> hmr update /src/components/FundTable.vue
+<span style="color:#858d9a">20:09:40</span>  <span style="color:#858d9a">[vite]</span> page reload src/composables/useRouteQuery.ts
+<span style="color:#858d9a">20:10:02</span>  <span style="color:#d4a35a">WARN</span>  [Vue warn]: Extraneous non-props attributes (class)
+<span style="color:#858d9a">20:10:02</span>         passed to DeadlineChip
+<span style="color:#858d9a">20:12:31</span>  <span style="color:#858d9a">[vite]</span> hmr update /src/components/DeadlineChip.vue
+<span style="color:#858d9a">20:13:58</span>  GET /api/funds?deadline=30d  <span style="color:#7ab86b">200</span>  41ms
+<span style="color:#858d9a">20:14:06</span>  GET /api/funds?deadline=7d   <span style="color:#7ab86b">200</span>  38ms
+<span style="color:#858d9a">20:14:09</span>  <span style="color:#7ab86b">▌</span>
+</div>
+<div style="display:flex;gap:10px;padding:0 18px 14px">
+<span style="border:1px solid #323944;padding:4px 12px"><span style="color:#7ab86b">f</span> follow on</span>
+<span style="border:1px solid #323944;padding:4px 12px"><span style="color:#7ab86b">a</span> attach &amp; type</span>
+<span style="border:1px solid #323944;padding:4px 12px"><span style="color:#7ab86b">s</span> send output to Claude</span>
+<span style="border:1px solid #323944;padding:4px 12px"><span style="color:#7ab86b">c</span> copy</span>
+<span style="border:1px solid #d97a6c;padding:4px 12px;color:#d97a6c">k  kill</span>
+</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">BG</span>
+<span><span style="color:#d3d8df">↑↓</span> pick</span>
+<span><span style="color:#d3d8df">/</span> search output</span>
+<span><span style="color:#d3d8df">^`</span> peek from any tab</span>
+<span><span style="color:#d3d8df">esc</span> back</span>
+<span style="flex:1"></span>
+<span>logs kept in ~/.nook/bg/</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const G = '#7ab86b', M = '#858d9a', A = '#d4a35a', X = '#d97a6c';
+return {
+procs: [
+{ icon: '●', cmd: 'npm run dev', state: 'running', c: G, by: 'main · 20:01', meta: '12:41 · :3000', edge: G, bg: '#262d38' },
+{ icon: '●', cmd: 'npx vitest --watch', state: 'running', c: G, by: 'write-tests agent · 20:11', meta: '3:10 · watching', edge: 'transparent', bg: 'transparent' },
+{ icon: '✗', cmd: 'npx prisma migrate dev', state: 'exit 1', c: X, by: 'main · 20:06', meta: '0:04 · read error', edge: 'transparent', bg: 'transparent' },
+{ icon: '✓', cmd: 'npm install', state: 'exit 0', c: M, by: 'main · 20:00', meta: '0:38', edge: 'transparent', bg: 'transparent' },
+{ icon: '✓', cmd: 'gh pr view 14 --json files', state: 'exit 0', c: M, by: 'explore-api agent · 20:12', meta: '0:02', edge: 'transparent', bg: 'transparent' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

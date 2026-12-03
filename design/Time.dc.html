@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook time per project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#858d9a">time</span>
+<div style="display:flex;gap:2px">
+<span style="padding:0 12px;color:#858d9a;line-height:30px">day</span>
+<span style="padding:0 12px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:28px">week</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">month</span>
+</div>
+<span style="flex:1"></span>
+<span style="color:#858d9a">Nov 30 – Dec 6</span>
+<span style="color:#858d9a">20:36</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0;background:#1a1f29">
+
+<div style="flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;align-items:baseline;gap:20px">
+<span style="font-size:36px;line-height:40px;font-weight:700">31h 40m</span>
+<span style="color:#858d9a">this week so far</span>
+<span style="color:#7ab86b">▲ 12% vs last week</span>
+<span style="flex:1"></span>
+<span style="color:#858d9a">Claude active <span style="color:#d3d8df">19h 05m</span> · you only <span style="color:#d3d8df">12h 35m</span></span>
+</div>
+
+<div>
+<div style="display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #262d38"><span class="h">By day</span><span style="font-size:12px;color:#858d9a">hours</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:18px;align-items:end;height:220px;padding-top:14px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+<span style="font-size:12px;color:{{d.tc}}">{{d.total}}</span>
+<div style="width:56px;display:flex;flex-direction:column-reverse">
+<sc-for list="{{d.segs}}" as="s" hint-placeholder-count="3"><div style="height:{{s.h}};background:{{s.c}};border-top:1px solid #1a1f29"></div></sc-for>
+</div>
+<span style="color:{{d.tc}}">{{d.name}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div>
+<div style="display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #262d38"><span class="h">By project</span><span style="font-size:12px;color:#858d9a">share of week</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;padding-top:12px">
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:16px 200px minmax(0,1fr) 80px 60px;column-gap:12px;align-items:center">
+<span style="width:10px;height:10px;background:{{p.c}}"></span>
+<span>{{p.name}}</span>
+<div style="height:10px;background:#14181f"><div style="height:10px;width:{{p.w}};background:{{p.c}}"></div></div>
+<span style="text-align:right">{{p.t}}</span>
+<span style="text-align:right;color:#858d9a">{{p.pct}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="width:380px;flex-shrink:0;border-left:1px solid #262d38;display:flex;flex-direction:column">
+<div style="padding:6px 16px;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Today</span><span style="color:#d3d8df">5h 12m</span></div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#858d9a"><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+<div style="display:flex;height:16px;background:#14181f">
+<div style="width:8%"></div><div style="width:14%;background:#8fa3bf"></div><div style="width:6%"></div><div style="width:10%;background:#7ab86b"></div><div style="width:12%"></div><div style="width:8%;background:#d4a35a"></div><div style="width:16%"></div><div style="width:22%;background:#7ab86b"></div><div style="width:4%"></div>
+</div>
+<div style="font-size:12px;color:#858d9a">idle after 5 min doesn't count</div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38"><span class="h">Last 4 weeks</span></div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:11px;color:#858d9a;text-align:center"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+<sc-for list="{{heat}}" as="hc" hint-placeholder-count="28"><div style="height:28px;background:{{hc}}"></div></sc-for>
+</div>
+<div style="display:flex;justify-content:flex-end;gap:4px;align-items:center;font-size:11px;color:#858d9a">less <span style="width:12px;height:12px;background:#262d38"></span><span style="width:12px;height:12px;background:#2c3d2e"></span><span style="width:12px;height:12px;background:#4b6650"></span><span style="width:12px;height:12px;background:#7ab86b"></span> more</div>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38"><span class="h">This month</span></div>
+<div style="padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px">
+<span style="color:#858d9a">total</span><span>94h 20m</span>
+<span style="color:#858d9a">daily average</span><span>4h 33m</span>
+<span style="color:#858d9a">longest day</span><span>Nov 26 · 9h 10m</span>
+<span style="color:#858d9a">top project</span><span style="color:#7ab86b">fund-hub</span>
+</div>
+<span style="flex:1"></span>
+<div style="padding:10px 16px;border-top:1px solid #262d38;font-size:12px;color:#858d9a"><span style="color:#d3d8df">e</span> export csv · stored in ~/.nook/time.db</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">TIME</span>
+<span><span style="color:#d3d8df">d w m</span> day / week / month</span>
+<span><span style="color:#d3d8df">← →</span> previous / next</span>
+<span><span style="color:#d3d8df">enter</span> open project</span>
+<span><span style="color:#d3d8df">esc</span> back</span>
+<span style="flex:1"></span>
+<span>open from launcher or ^P → time</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const F = '#7ab86b', B = '#8fa3bf', K = '#d4a35a', L = '#bbc1cb', P = '#4b6650';
+const px = (h) => Math.round(h * 18) + 'px';
+const day = (name, parts, today, future) => ({ name, total: future ? '–' : (parts.reduce((a, b) => a + b[0], 0).toFixed(1) + 'h'), tc: today ? '#7ab86b' : '#858d9a', segs: parts.map(([h, c]) => ({ h: px(h), c })) });
+const lv = ['#262d38', '#2c3d2e', '#4b6650', '#7ab86b'];
+const pattern = [1,2,3,2,3,0,1, 2,3,3,1,2,0,0, 1,2,3,3,2,1,0, 2,3,2,3,1,0,0];
+return {
+  days: [
+    day('Sun', [[2.1, F], [0.9, L]]),
+    day('Mon', [[3.8, F], [2.2, B], [1.0, K]]),
+    day('Tue', [[4.4, F], [1.6, B], [1.4, P]]),
+    day('Wed', [[3.0, F], [3.1, K], [0.7, L]]),
+    day('Thu', [[2.6, F], [1.6, B], [1.0, K]], true),
+    day('Fri', [], false, true),
+    day('Sat', [], false, true)
+  ],
+  projects: [
+    { name: 'fund-hub', c: F, w: '100%', t: '15h 54m', pct: '50%' },
+    { name: 'Big-Brain', c: B, w: '49%', t: '7h 48m', pct: '25%' },
+    { name: 'akkhor', c: K, w: '35%', t: '5h 30m', pct: '17%' },
+    { name: 'portfolio-website', c: L, w: '10%', t: '1h 36m', pct: '5%' },
+    { name: 'Relayless', c: P, w: '9%', t: '1h 24m', pct: '4%' }
+  ],
+  heat: pattern.map((i) => lv[i])
+};
+}
+}
+</script>
+</body>
+</html>

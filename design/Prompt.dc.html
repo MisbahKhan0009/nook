@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PowerShell prompt theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+</style>
+</helmet>
+<div style="width:1440px;height:560px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:34px;display:flex;align-items:center;gap:2px;padding:0 10px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="padding:0 14px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:30px">PowerShell</span>
+<span style="padding:0 14px;color:#858d9a;line-height:32px">+</span>
+<span style="flex:1"></span>
+<span style="color:#858d9a;padding-right:6px">Windows Terminal · same palette as nook</span>
+</div>
+
+<div style="flex:1;background:#1a1f29;padding:22px 28px;white-space:pre;display:flex;flex-direction:column;gap:16px">
+
+<div><span style="color:#858d9a">╭─</span> <span style="color:#7ab86b;font-weight:700">◆ fund-hub</span>  <span style="color:#858d9a">~/dev</span>  <span style="color:#bbc1cb">⎇ main</span> <span style="color:#7ab86b">↑2</span> <span style="color:#d4a35a">●3</span>                                                        <span style="color:#858d9a">node 22 · 0.8s · 20:12</span>
+<span style="color:#858d9a">╰─</span><span style="color:#7ab86b">❯</span> git status -s
+<span style="color:#d4a35a"> M</span> src/components/FundTable.vue
+<span style="color:#7ab86b">??</span> src/composables/useRouteQuery.ts
+<span style="color:#d4a35a"> M</span> tests/FundTable.spec.ts</div>
+
+<div><span style="color:#858d9a">╭─</span> <span style="color:#7ab86b;font-weight:700">◆ fund-hub</span>  <span style="color:#858d9a">~/dev</span>  <span style="color:#bbc1cb">⎇ main</span> <span style="color:#7ab86b">↑2</span> <span style="color:#d4a35a">●3</span>                                                        <span style="color:#858d9a">12ms · 20:13</span>
+<span style="color:#858d9a">╰─</span><span style="color:#d97a6c">❯</span> npm run lnt
+<span style="color:#d97a6c">npm error</span> Missing script: "lnt"   <span style="color:#858d9a">did you mean "lint"?</span></div>
+
+<div><span style="color:#858d9a">╭─</span> <span style="color:#7ab86b;font-weight:700">◆ fund-hub</span>  <span style="color:#858d9a">~/dev</span>  <span style="color:#bbc1cb">⎇ main</span> <span style="color:#7ab86b">↑2</span> <span style="color:#d4a35a">●3</span>                                                        <span style="color:#d97a6c">exit 1</span><span style="color:#858d9a"> · 20:14</span>
+<span style="color:#858d9a">╰─</span><span style="color:#7ab86b">❯</span> nook .<span style="background:#7ab86b;color:#7ab86b">▌</span></div>
+
+<div style="display:flex;gap:40px;margin-top:6px;padding-top:14px;border-top:1px solid #262d38;color:#858d9a;font-size:12px;white-space:normal">
+<span><span style="color:#d3d8df">◆ name</span> folder, accent</span>
+<span><span style="color:#d3d8df">⎇ branch</span> ↑ ahead, ● changed</span>
+<span><span style="color:#d3d8df">right side</span> runtime, last command time, clock</span>
+<span><span style="color:#d97a6c">❯ red</span> after a failed command</span>
+<span><span style="color:#d3d8df">nook .</span> opens the workspace here</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

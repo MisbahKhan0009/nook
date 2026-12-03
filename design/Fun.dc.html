@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook fun tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#d3d8df">fund-hub</span>
+<div style="display:flex;gap:2px">
+<span style="padding:0 12px;color:#858d9a;line-height:30px">claude <span style="color:#7ab86b">●</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">agents</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">bg</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">review</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">shell</span>
+<span style="padding:0 12px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:28px">fun</span>
+</div>
+<span style="flex:1"></span>
+<span style="color:#858d9a">claude working · you'll get a ping when it's done</span>
+<span style="color:#858d9a">20:33</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="width:300px;flex-shrink:0;background:#1a1f29;border-right:1px solid #262d38;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">Games</span><span style="color:#858d9a">22 · ◐ saved</span></div>
+<div style="padding:6px 0;overflow:hidden">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="padding:6px 16px 2px;font-size:11px;letter-spacing:.12em;color:#858d9a">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="6">
+<div style="display:flex;justify-content:space-between;padding:1px 16px 1px 13px;border-left:3px solid {{it.edge}};background:{{it.bg}}"><span style="color:{{it.c}}">{{it.n}}</span><span style="color:{{it.sc}};font-size:12px">{{it.s}}</span></div>
+</sc-for>
+</sc-for>
+</div>
+</div>
+
+<div style="flex:1;min-width:0;background:#1a1f29;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 18px;border-bottom:1px solid #262d38"><span class="h" style="color:#7ab86b">Ludo · you vs 3 bots</span><span style="color:#858d9a">bots: normal · autosaved move 41</span></div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center;gap:40px">
+<div style="display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px;width:510px;height:510px;background:#14181f;padding:6px;box-sizing:border-box">
+<sc-for list="{{cells}}" as="cell" hint-placeholder-count="225">
+<div style="background:{{cell.bg}};display:flex;align-items:center;justify-content:center;color:#14181f;font-size:12px">
+<sc-if value="{{cell.tok}}" hint-placeholder-val="{{ false }}"><div style="width:20px;height:20px;border-radius:50%;background:{{cell.tc}};box-shadow:0 0 0 2px #14181f"></div></sc-if>
+<sc-if value="{{cell.mark}}" hint-placeholder-val="{{ false }}"><span style="color:#858d9a">{{cell.mark}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px;width:200px">
+<div class="h">Your turn</div>
+<div style="white-space:pre;line-height:18px;color:#d3d8df;border:1px solid #7ab86b;padding:8px 12px;align-self:flex-start;font-size:15px">●   ●
+  ●
+●   ●</div>
+<div style="color:#7ab86b">rolled 5</div>
+<div style="color:#bbc1cb">Pick a token: <span style="color:#d3d8df">1</span> or <span style="color:#d3d8df">2</span></div>
+<div style="font-size:12px;color:#858d9a;display:flex;flex-direction:column;gap:2px">
+<span><span style="color:#d97a6c">red</span> captured blue · 6</span>
+<span><span style="color:#d4a35a">amber</span> moved 4</span>
+<span><span style="color:#8fa3bf">blue</span> rolled 2, stuck</span>
+</div>
+</div>
+</div>
+</div>
+
+<div style="width:300px;flex-shrink:0;background:#1a1f29;border-left:1px solid #262d38;display:flex;flex-direction:column">
+<div style="padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">This game</span></div>
+<div style="padding:12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px">
+<span style="color:#858d9a">started</span><span>Tue 22:10</span>
+<span style="color:#858d9a">played</span><span>38 min</span>
+<span style="color:#858d9a">home</span><span><span style="color:#7ab86b">1</span> · <span style="color:#d4a35a">0</span> · <span style="color:#d97a6c">2</span> · <span style="color:#8fa3bf">0</span></span>
+<span style="color:#858d9a">record</span><span>7 W · 5 L</span>
+</div>
+<div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:6px">
+<span style="border:1px solid #323944;padding:4px 10px"><span style="color:#7ab86b">n</span>  new game (replaces save)</span>
+<span style="border:1px solid #323944;padding:4px 10px"><span style="color:#7ab86b">d</span>  bot level: normal</span>
+</div>
+<span style="flex:1"></span>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Music</span><span style="color:#858d9a">spotify</span></div>
+<div style="padding:12px 16px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="color:#7ab86b;line-height:14px;font-size:14px">▃▅▇▆▄▂▃▆▇▅▃▂▄▆▅▃▂▃▅▆▄▂</div>
+<div>Night Drive</div>
+<div style="font-size:12px;color:#858d9a">via Windows media controls</div>
+<div><span style="color:#7ab86b">━━━━━━━━━━━━━</span><span style="color:#323944">━━━━━━━━━━━━━━━━━━━━━</span></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#858d9a"><span>1:24</span><span><span style="color:#d3d8df">⏮  ⏸  ⏭</span></span><span>3:52</span></div>
+<div style="font-size:12px;color:#858d9a"><span style="color:#d3d8df">m</span> switch to local folder · D:\Music</div>
+</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">FUN</span>
+<span><span style="color:#d3d8df">space</span> roll</span>
+<span><span style="color:#d3d8df">1-4</span> token</span>
+<span><span style="color:#d3d8df">↑↓</span> games</span>
+<span><span style="color:#d3d8df">p</span> pause</span>
+<span><span style="color:#d3d8df">esc</span> back to work</span>
+<span style="flex:1"></span>
+<span>♪ Night Drive · saves in ~/.nook/games/</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const G = '#7ab86b', A = '#d4a35a', R = '#d97a6c', B = '#8fa3bf';
+const dim = { g: '#2c3d2e', a: '#3e3426', r: '#3f2b29', b: '#2a3240' };
+const toks = { '2,2': G, '3,3': G, '6,4': G, '7,3': G, '2,11': A, '3,11': A, '3,12': A, '4,8': A, '8,10': R, '12,8': R, '11,11': R, '12,12': R, '11,2': B, '12,3': B, '11,3': B, '10,6': B };
+const cells = [];
+for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+  let bg = '#262d38', mark = '';
+  const yard = (rr, cc) => rr >= 1 && rr <= 4 && cc >= 1 && cc <= 4;
+  if (r < 6 && c < 6) bg = yard(r, c) ? '#14181f' : dim.g;
+  else if (r < 6 && c > 8) bg = yard(r, c - 9) ? '#14181f' : dim.a;
+  else if (r > 8 && c < 6) bg = yard(r - 9, c) ? '#14181f' : dim.b;
+  else if (r > 8 && c > 8) bg = yard(r - 9, c - 9) ? '#14181f' : dim.r;
+  else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) { bg = '#323944'; if (r === 7 && c === 7) mark = '⌂'; }
+  else if (r === 7 && c >= 1 && c <= 5) bg = '#4b6650';
+  else if (c === 7 && r >= 1 && r <= 5) bg = '#6b5a3a';
+  else if (r === 7 && c >= 9 && c <= 13) bg = '#6b4440';
+  else if (c === 7 && r >= 9 && r <= 13) bg = '#46536a';
+  if (r === 6 && c === 1) bg = G; if (r === 1 && c === 8) bg = A; if (r === 8 && c === 13) bg = R; if (r === 13 && c === 6) bg = B;
+  if ((r === 8 && c === 2) || (r === 2 && c === 6) || (r === 6 && c === 12) || (r === 12 && c === 8)) mark = '✦';
+  const tc = toks[r + ',' + c];
+  cells.push({ bg, tok: !!tc, tc: tc || 'transparent', mark: tc ? '' : mark });
+}
+const it = (n, s, live) => ({ n, s, c: live ? '#d3d8df' : '#bbc1cb', sc: s ? (live ? '#7ab86b' : '#858d9a') : '#858d9a', edge: live ? '#7ab86b' : 'transparent', bg: live ? '#262d38' : 'transparent' });
+return {
+  cells,
+  groups: [
+    { name: 'ARCADE', items: [it('Territory', '◐ 38%'), it('Blocks', 'best 41.2k'), it('Snake', ''), it('2048', '◐ 1024'), it('Space shooter', ''), it('Asteroids', 'best 9.8k'), it('Sokoban', '◐ lvl 7'), it('Typing race', '84 wpm'), it('Light cycles', '')] },
+    { name: 'BOARD', items: [it('Ludo', '◐ playing', true), it('Property tycoon', '◐ round 14'), it('Chess', '◐ move 22'), it('Checkers', ''), it('Connect Four', '9 W'), it('Reversi', ''), it('Snakes & Ladders', ''), it('Sea Battle', '◐ 6 hits'), it('Gomoku', ''), it('Mancala', ''), it('Go 9×9', ''), it('Codebreaker', '')] },
+    { name: 'PUZZLE', items: [it('Nonograms', '◐ 12 / 50')] }
+  ]
+};
+}
+}
+</script>
+</body>
+</html>

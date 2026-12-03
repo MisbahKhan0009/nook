@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook agents view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#858d9a">~/dev/<span style="color:#d3d8df">fund-hub</span></span>
+<div style="display:flex;gap:2px">
+<span style="padding:0 12px;color:#858d9a;line-height:30px">claude</span>
+<span style="padding:0 12px;background:#1a1f29;border-top:2px solid #7ab86b;line-height:28px">agents <span style="color:#7ab86b">●3</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">bg <span style="color:#7ab86b">●2</span></span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">shell</span>
+<span style="padding:0 12px;color:#858d9a;line-height:30px">git</span>
+</div>
+<span style="flex:1"></span>
+<span style="color:#858d9a">agents <span style="color:#d3d8df">42.6k tok · $0.71</span></span>
+<span style="color:#858d9a">20:14</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="flex:1;min-width:0;background:#1a1f29;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 18px;border-bottom:1px solid #262d38"><span class="h" style="color:#7ab86b">Agent graph</span><span style="color:#858d9a">3 running · 1 done · 1 queued</span></div>
+
+<div style="padding:26px 28px 0;display:flex;flex-direction:column;align-items:center">
+<div style="border:1px solid #7ab86b;background:#14181f;padding:10px 18px;display:flex;gap:18px;align-items:center">
+<span style="color:#7ab86b;font-weight:700">◆ main</span><span style="color:#bbc1cb">orchestrating</span><span style="color:#858d9a">opus 5.5 · 2:51</span>
+</div>
+<div style="width:1px;height:18px;background:#4b6650"></div>
+<div style="width:75%;height:1px;background:#4b6650"></div>
+<div style="width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+<sc-for list="{{agents}}" as="a" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;align-items:center">
+<div style="width:1px;height:18px;background:#4b6650"></div>
+<div style="width:100%;box-sizing:border-box;border:1px solid {{a.border}};border-style:{{a.style}};background:{{a.bg}};padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:500;color:{{a.nameColor}}">{{a.name}}</span><span style="color:{{a.dotColor}}">{{a.dot}}</span></div>
+<div style="color:#858d9a;font-size:12px">{{a.model}}</div>
+<div style="color:#bbc1cb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{a.now}}</div>
+<div style="color:{{a.dotColor}};letter-spacing:-1px">{{a.bar}}</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#858d9a"><span>{{a.tok}}</span><span>{{a.time}}</span></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="margin:26px 18px 0;border-top:1px solid #262d38;padding-top:10px;display:flex;justify-content:space-between"><span class="h">Timeline</span><span style="font-size:12px;color:#858d9a"><span style="color:#bbc1cb">■</span> read  <span style="color:#7ab86b">■</span> edit  <span style="color:#d4a35a">■</span> shell  <span style="color:#4b6650">■</span> thinking</span></div>
+<div style="padding:10px 18px 0;display:flex;flex-direction:column;gap:8px">
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);font-size:11px;color:#858d9a"><span></span><div style="display:flex;justify-content:space-between"><span>20:11</span><span>20:12</span><span>20:13</span><span>now</span></div></div>
+<sc-for list="{{lanes}}" as="l" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center">
+<span style="color:{{l.color}}">{{l.name}}</span>
+<div style="display:flex;height:14px;background:#14181f">
+<sc-for list="{{l.segs}}" as="s" hint-placeholder-count="6"><div style="width:{{s.w}};background:{{s.c}}"></div></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="width:380px;flex-shrink:0;background:#1a1f29;border-left:1px solid #262d38;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">Selected · write-tests</span><span style="color:#7ab86b">● running</span></div>
+<div style="padding:12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px">
+<span style="color:#858d9a">model</span><span>sonnet 5.5</span>
+<span style="color:#858d9a">time</span><span>1:12</span>
+<span style="color:#858d9a">tokens</span><span>8.1k</span>
+<span style="color:#858d9a">tool calls</span><span>9</span>
+</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38"><span class="h">Task from main</span></div>
+<div style="padding:12px 16px;color:#bbc1cb">Add tests for the deadline filter in FundTable.spec.ts: 7 days, 30 days, all, and that the choice syncs to ?deadline=.</div>
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Live log</span><span style="color:#858d9a">following</span></div>
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:3px;font-size:12px;white-space:pre">
+<div><span style="color:#858d9a">13:02 </span><span style="color:#bbc1cb">Read </span> tests/FundTable.spec.ts</div>
+<div><span style="color:#858d9a">13:09 </span><span style="color:#bbc1cb">Read </span> useRouteQuery.ts</div>
+<div><span style="color:#858d9a">13:31 </span><span style="color:#7ab86b">Edit </span> FundTable.spec.ts <span style="color:#7ab86b">+22</span> <span style="color:#d97a6c">-1</span></div>
+<div><span style="color:#858d9a">13:48 </span><span style="color:#d4a35a">Shell</span> npm run test -- FundTable</div>
+<div><span style="color:#858d9a">14:01 </span><span style="color:#d97a6c">  ⎿ 11 passed, 1 failed</span></div>
+<div><span style="color:#858d9a">14:05 </span><span style="color:#8aa884">think</span> <span style="color:#858d9a">fixing date boundary…</span></div>
+<div><span style="color:#858d9a">14:09 </span><span style="color:#7ab86b">Edit </span> FundTable.spec.ts <span style="color:#7ab86b">▌</span></div>
+</div>
+<span style="flex:1"></span>
+<div style="margin:0 16px 14px;border:1px solid #323944;padding:9px 12px;color:#858d9a"><span style="color:#7ab86b">›</span> message this agent</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">AGENTS</span>
+<span><span style="color:#d3d8df">tab</span> next agent</span>
+<span><span style="color:#d3d8df">enter</span> full transcript</span>
+<span><span style="color:#d3d8df">x</span> stop agent</span>
+<span><span style="color:#d3d8df">v</span> graph / list</span>
+<span><span style="color:#d3d8df">esc</span> back to claude</span>
+<span style="flex:1"></span>
+<span>tracked from hooks · ~/.nook/agents.jsonl</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = '#bbc1cb', E = '#7ab86b', S = '#d4a35a', T = '#4b6650', N = 'transparent';
+const seg = (arr) => arr.map(([w, c]) => ({ w: w + '%', c }));
+const run = { border: '#7ab86b', style: 'solid', bg: '#14181f', nameColor: '#d3d8df', dotColor: '#7ab86b', dot: '● running' };
+return {
+agents: [
+{ ...run, name: 'explore-api', model: 'haiku 5.5 · Explore', now: 'Grep "deadline" server/', bar: '▰▰▰▰▰▰▰▱▱▱▱▱', tok: '12.4k tok', time: '0:48' },
+{ ...run, name: 'write-tests', model: 'sonnet 5.5 · general', now: 'Edit FundTable.spec.ts', bar: '▰▰▰▰▰▰▰▰▰▱▱▱', tok: '8.1k tok', time: '1:12', bg: '#262d38' },
+{ name: 'ui-research', model: 'sonnet 5.5 · general', now: 'returned 3 findings', bar: '▰▰▰▰▰▰▰▰▰▰▰▰', tok: '22.0k tok', time: '2:05', border: '#323944', style: 'solid', bg: '#1a1f29', nameColor: '#bbc1cb', dotColor: '#858d9a', dot: '✓ done' },
+{ name: 'update-docs', model: 'haiku 5.5 · general', now: 'waits for write-tests', bar: '▱▱▱▱▱▱▱▱▱▱▱▱', tok: '0 tok', time: '–', border: '#323944', style: 'dashed', bg: '#1a1f29', nameColor: '#bbc1cb', dotColor: '#858d9a', dot: '○ queued' }
+],
+lanes: [
+{ name: '◆ main', color: '#7ab86b', segs: seg([[6,T],[4,R],[3,T],[2,E],[12,N],[3,T],[30,N],[4,T],[3,R],[33,N]]) },
+{ name: 'ui-research', color: '#bbc1cb', segs: seg([[10,N],[3,T],[8,R],[2,T],[6,R],[2,S],[5,R],[4,T],[60,N]]) },
+{ name: 'explore-api', color: '#bbc1cb', segs: seg([[28,N],[2,T],[6,R],[3,S],[9,R],[2,T],[7,R],[4,S],[6,R],[2,T],[8,R],[23,N]]) },
+{ name: 'write-tests', color: '#d3d8df', segs: seg([[40,N],[3,T],[5,R],[4,R],[2,T],[8,E],[3,T],[7,S],[4,T],[8,E],[16,N]]) },
+{ name: 'update-docs', color: '#858d9a', segs: seg([[100,N]]) }
+]
+};
+}
+}
+</script>
+</body>
+</html>

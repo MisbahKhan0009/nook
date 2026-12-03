@@ -1,0 +1,417 @@
+# nook: build plan
+
+A VS Code-style workspace for Claude Code that lives inside the terminal. Native Windows, default PowerShell, one small Rust binary. It is built around Claude Code only: no code editor, no extensions, just what you need to drive Claude, watch it, review its work, and take a break while it runs.
+
+This file is the single source of truth. Update it (checkboxes, decisions, findings) as work lands, and push it with the code.
+
+Design reference: the 10 screens in `design/` (exported from the Claude design canvas). Open `design/README.md` for what each file shows. Copy the look exactly: colors, spacing, glyphs, labels.
+
+---
+
+## 0. Ground rules for whoever builds this
+
+1. **Plan first.** Before starting a phase, re-read that phase here, refine its steps if needed, commit the refined plan, then build.
+2. **Commits are authored by Misbah only.** Never add Claude as author or co-author, and never add a `Co-Authored-By` trailer. Set this once in Claude Code settings: `"includeCoAuthoredBy": false` (and in newer versions, `"attribution": { "commit": "" }` if that key exists). Use `git config user.name "Misbah Khan"` and `git config user.email "96840923+MisbahKhan0009@users.noreply.github.com"`.
+3. **Keep GitHub in sync.** Push at the end of every phase at least. Tick checkboxes in this file in the same commit as the work.
+4. **Do not fake data.** Every number on screen must come from a real source listed in section 6. If a source is not available, show `–` or label the value `est`. Never ship hard-coded demo numbers.
+5. **No Material look.** Flat, terminal-native, box-drawing characters, one accent color. Follow `design/`.
+6. **RAM is a feature.** Measure after every phase (section 9). A regression over budget blocks the phase.
+7. **Verify Claude Code behavior, don't assume it.** Hook payloads and statusline JSON change between Claude Code versions. Phase 0 exists to capture the real payloads on this machine. Write what you find into section 6.
+
+---
+
+## 1. What we are building
+
+| Screen | Design file | Summary |
+|---|---|---|
+| Workspace | `Main.dc.html` | File tree, Claude Code pane, side panel (usage, limits, todos, git, connections), top bar stats, bottom key bar |
+| Launcher | `Launcher.dc.html` | Recent workspaces, open folder, clone repo |
+| Agents | `Agents.dc.html` | Agent graph, per-agent timeline, selected agent task + live log, message an agent |
+| Background | `Background.dc.html` | Every background command Claude runs, live output, follow, attach, send to Claude, copy, kill |
+| Review | `Review.dc.html` | File-by-file diff review, approve, revert hunk, notes to Claude, commit (authored by user) |
+| Notifications | `Notify.dc.html` | Windows toast when Claude finishes or needs approval |
+| Fun | `Fun.dc.html` | 22 games vs coded bots, autosave, music (local folder + Windows media control) |
+| Time | `Time.dc.html` | Time per project: day / week / month, heatmap, today timeline, CSV export |
+| Prompt | `Prompt.dc.html` | PowerShell prompt theme matching nook (Starship) |
+
+Command: `nook` (launcher) or `nook .` / `nook <path>` (open workspace).
+
+---
+
+## 2. Stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | Rust (stable, 2021 edition) | Small, fast, low RAM, single exe |
+| TUI | `ratatui` + `crossterm` | Mature, works in Windows Terminal and conhost |
+| Embedded Claude Code | `portable-pty` (ConPTY on Windows) + `vt100` parser + `tui-term` widget | Runs the real `claude` CLI inside a pane. If `vt100` mis-renders Claude Code's UI, switch the parser to `alacritty_terminal` (heavier but complete). Decide in Phase 0. |
+| File watching | `notify` | Hook event files, git changes, file tree |
+| Git | shell out to `git` (and `gh` for clone) | Avoids libgit2 size; git is already installed |
+| System stats | `sysinfo` (only CPU, memory, networks, own process refreshed) | Refresh every 2 s, nothing else |
+| Storage | `rusqlite` (feature `bundled`) for time tracking; JSON files (`serde_json`) for everything else | Simple, inspectable |
+| Notifications | `tauri-winrt-notification` (or `winrt-notification`) | Native Windows toasts |
+| Media control | `windows` crate, `Windows.Media.Control` (GlobalSystemMediaTransportControlsSessionManager) | Now playing + play/pause/next for Spotify, YouTube in browser, anything that registers with Windows |
+| Local audio | `rodio` with `symphonia` (mp3, flac, ogg, wav) | Decode and play local folder |
+| Visualizer | `rustfft` on decoded samples (local) or optional WASAPI loopback via `cpal` | Off by default for media-control playback (saves CPU) |
+| Chess move gen | `shakmaty` | Correct rules; we write the search |
+| Config | TOML (`toml` + `serde`) at `~/.nook/config.toml` | Human-editable |
+| CLI args | `clap` (derive) | Subcommands for hooks |
+
+Release profile in `Cargo.toml`:
+
+```toml
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+```
+
+---
+
+## 3. Architecture
+
+```
+nook.exe
+├── nook [path]              → TUI app (launcher or workspace)
+├── nook hook <event>        → called by Claude Code hooks, reads JSON on stdin, appends one line to the session event log, exits fast (< 30 ms)
+├── nook statusline          → called by Claude Code statusLine, stores the JSON snapshot, prints a short status line back
+├── nook run --id <id> -- …  → wrapper for background commands: spawns child, tees output to a log, records pid/exit
+├── nook setup               → installs hooks/statusline into Claude Code settings (with backup), Starship + PowerShell profile, Windows Terminal scheme
+└── nook uninstall           → removes everything nook added, restores backups
+```
+
+Data flow:
+
+```
+Claude Code (inside nook's PTY pane)
+  ├─ hooks ──────────► nook hook <event> ──► ~/.nook/sessions/<session_id>/events.jsonl
+  ├─ statusLine ─────► nook statusline   ──► ~/.nook/sessions/<session_id>/status.json
+  └─ transcript ─────► ~/.claude/projects/<encoded-path>/<session_id>.jsonl   (read only)
+
+nook UI
+  ├─ watches events.jsonl + status.json + transcript (notify, tail from last offset)
+  ├─ reduces them into AppState (agents, todos, bg processes, usage, cost per prompt)
+  └─ renders at most 30 fps, only when state changed (dirty flag), else sleeps on events
+```
+
+Rules:
+- One process for the UI. No background services. Hook and statusline subcommands are short-lived.
+- The UI never polls files in a tight loop: use `notify`, plus a 2 s tick for stats and clocks.
+- Rendering is event-driven. Idle CPU must be ~0%.
+- Each tab is a module with `fn handle_key`, `fn render`, `fn on_event`. Hidden tabs do not render and games pause.
+
+Repo layout:
+
+```
+nook/
+├── Cargo.toml                 (workspace)
+├── crates/
+│   ├── nook/                  (binary: app, tabs, ui theme, setup)
+│   │   └── src/
+│   │       ├── main.rs
+│   │       ├── app.rs         (AppState, event loop)
+│   │       ├── theme.rs       (palette + styles, section 5)
+│   │       ├── pty.rs         (ConPTY + parser)
+│   │       ├── ingest/        (hooks, statusline, transcript readers)
+│   │       ├── tabs/          (claude, agents, bg, review, shell, fun)
+│   │       ├── panels/        (explorer, usage, limits, todos, git, connections)
+│   │       ├── launcher.rs
+│   │       ├── time.rs
+│   │       ├── notify.rs
+│   │       ├── media.rs
+│   │       └── setup.rs
+│   └── nook-games/            (library: Game trait, 22 games, bots, save/load)
+├── design/                    (reference screens, do not ship)
+├── assets/                    (starship.toml, windows-terminal-scheme.json, profile snippet)
+├── PLAN.md
+├── CLAUDE.md
+└── README.md
+```
+
+---
+
+## 4. Layout and keys (from the designs)
+
+Window grid at 1440×900 px equivalent in Windows Terminal, font JetBrains Mono 13, line height 20 px. In cells, the app must work from 120×34 upward and scale to any larger size.
+
+- Top bar, 1 row: `◆ nook`, project name, tabs `claude · agents ●N · bg ●N · review ●N · shell · fun`, then right side `cpu · ram · nook <own RAM> · net ↓↑ · clock`.
+- Left: explorer, 34 cols, collapsible with `Ctrl+B`.
+- Center: active tab.
+- Right: side panel, 40 cols, sections Usage, Limits, Todos, Git, Connections. Collapsible with `Ctrl+.`.
+- Bottom bar, 1 row: mode badge (`CLAUDE`, `AGENTS`, `BG`, `REVIEW`, `FUN`, `TIME`, `LAUNCH`) on accent background, then shortcuts, then right side info (notify state, shell, branch, now playing).
+
+Global keys:
+
+| Key | Action |
+|---|---|
+| `Ctrl+P` | Command palette (all actions, including `time`, `setup`, `theme`) |
+| `Ctrl+R` | Launcher / recent workspaces |
+| `Ctrl+O` | Open folder |
+| `Ctrl+G` | Clone repository |
+| `Ctrl+B` | Toggle explorer |
+| `` Ctrl+` `` | Peek background processes from any tab |
+| `Alt+1..6` | Switch tab |
+| `Esc` | Back to Claude tab |
+
+Focus rule: when the Claude tab is focused, every key goes to the PTY except nook's global chords. Pick chords that Claude Code does not use. Document any clash found in Phase 1.
+
+Badges: `●N` in accent for running counts, amber for items needing review.
+
+---
+
+## 5. Theme (exact)
+
+Palette sampled from the reference Pinterest pin. Put these in `theme.rs` as constants and use nothing else.
+
+| Token | Hex | Use |
+|---|---|---|
+| `BG_BAR` | `#14181F` | top bar, bottom bar, inset boxes (diff, output, inputs) |
+| `BG_PANE` | `#1A1F29` | panes |
+| `LINE` | `#262D38` | borders, section headers, selected row background |
+| `SELECT` | `#323944` | input borders, meter tracks |
+| `TEXT` | `#D3D8DF` | primary text |
+| `TEXT_2` | `#BBC1CB` | secondary text |
+| `MUTED` | `#858D9A` | labels, hints (never on `LINE` backgrounds: use `TEXT_2` there for contrast) |
+| `ACCENT` | `#7AB86B` | the only bright color: active tab, running, added lines, success |
+| `ACCENT_DIM` | `#4B6650` | graph connectors, thinking, system context |
+| `WARN` | `#D4A35A` | warnings, modified, over pace |
+| `DANGER` | `#D97A6C` | removed lines, errors, failed, kill |
+| `INFO` | `#8FA3BF` | only for a 4th series in charts and the blue Ludo player |
+
+Glyphs used: `◆ ● ○ ✓ ✗ ▸ ▾ ▌ ┃ ━ █ ▕ ⣀⣠⣤⣴⣶⣾ ▁▂▃▄▅▆▇ ⎿ ⎇ ↑ ↓ ⌂ ✦ ▰ ▱`. Braille and block characters rely on font fallback in Windows Terminal; test in Phase 1 and add a `ascii_fallback = true` config switch.
+
+Uppercase section headers (`USAGE`, `LIMITS`…) are small, letter-spaced, `MUTED`; the active pane's header is `ACCENT`.
+
+`setup` writes a matching Windows Terminal color scheme (`assets/windows-terminal-scheme.json`) named `nook`.
+
+---
+
+## 6. Where every number comes from
+
+Phase 0 must confirm each row on this machine and record the real field names here.
+
+| Shown | Source | Notes |
+|---|---|---|
+| Model, session duration | statusLine JSON (`model.display_name`, `cost.total_duration_ms`) | |
+| Session cost | statusLine JSON `cost.total_cost_usd` | |
+| Tokens in / out | transcript JSONL `message.usage` (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`) summed | |
+| Context used / max | statusLine JSON context fields if present; else last assistant message usage (input + cache read + cache creation) vs model window | Label `est` when computed |
+| Context split sys / files / chat | estimate from transcript: first-turn cached prefix ≈ system+tools; tool results of Read/Grep/Glob ≈ files; the rest ≈ chat | Always label as approximate in a tooltip line |
+| Auto-compact marker | configurable, default 80% of window | |
+| 5-hour and weekly limit % | official fields from statusLine JSON if the installed Claude Code provides them; otherwise estimate from transcript timestamps and token totals against a user-set budget in config | When estimated, show `est` next to the %. Never invent the reset time: compute 5-hour windows from first message time; weekly reset from config |
+| Pace marker | elapsed share of the window (time) | Pure math |
+| "x% under/over pace", "runs out ~time" | linear projection of current burn rate | Pure math on the above |
+| Burn graph | tokens per 15 min bucket in the current 5-hour window | |
+| Cost per prompt (tokens, $, seconds) | transcript: group entries between user prompts, sum usage, price table in config; duration from timestamps | Price table must be editable in config |
+| Todos | hook `PostToolUse` where `tool_name` is the todo tool (`TodoWrite` today); read `tool_input.todos` | |
+| Agents | hook `PreToolUse`/`PostToolUse` for the subagent tool (`Task` / `Agent`), `tool_input.description`, `prompt`, `subagent_type`; `SubagentStop` event; subagent tool calls via hook events (check for agent id field) or sidechain transcript entries | Phase 0: find how a subagent's own tool calls are identified |
+| Agent tokens, model | sidechain transcript entries usage + model | |
+| Background processes | hook `PreToolUse` on `Bash` with `tool_input.run_in_background == true`: rewrite the command through `nook run --id …` using the hook's input-modification output, if supported. Fallback: detect child processes of the `claude` process with `sysinfo` and read Claude Code's own background output files if they exist | "Attach & type" only works with the wrapper. Hide that action in fallback mode |
+| Git branch, ahead/behind, changes | `git status --porcelain=v2 --branch`, `git diff --numstat HEAD` | Re-run on file change, debounced 500 ms |
+| MCP servers | `claude mcp list` (run on demand and every 5 min, cached) | |
+| Hooks ok / failed | nook's own hook wrapper logs + hook error lines found in the transcript | |
+| CPU, RAM, net | `sysinfo` | |
+| nook RAM | own process working set via `sysinfo` | |
+| Now playing | Windows media session API | |
+| Time per project | section 8.7 | |
+
+---
+
+## 7. Phases
+
+Each phase ends with: checkboxes ticked, RAM measured and noted, commit, push.
+
+### Phase 0: Spikes (no UI polish)
+- [ ] `cargo new` workspace, release profile, CI-free local build on Windows.
+- [ ] Hook logger: `nook hook <event>` appends raw stdin JSON to `~/.nook/spike/<event>.jsonl`. Install for all events (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Notification`, `Stop`, `SubagentStop`, `SessionStart`, `SessionEnd`, `PreCompact`). Run a real Claude session that reads files, edits, runs a background command, spawns 2 subagents, writes todos.
+- [ ] Statusline logger: store raw JSON each call.
+- [ ] Record the real field names in section 6. Note which limit fields exist.
+- [ ] Check whether `PreToolUse` can modify `tool_input` (needed for the background wrapper).
+- [ ] PTY spike: run `claude` inside ConPTY, render with `vt100` + `tui-term`. Check colors, the input box, spinners, resize. Decide `vt100` vs `alacritty_terminal`.
+- [ ] Measure baseline RAM of the spike.
+
+### Phase 1: Shell of the app
+- [ ] Theme constants, layout grid, top bar, bottom bar, mode badges.
+- [ ] Claude tab with embedded PTY, input forwarding, resize, scrollback (mouse wheel + `Shift+PgUp/PgDn`).
+- [ ] Explorer: tree, expand/collapse, git markers `M A D ?`, selected row style, open file in `$EDITOR` or `notepad` on Enter (nook is not an editor).
+- [ ] Shell tab: second PTY running `pwsh`.
+- [ ] Global keys, command palette skeleton.
+- [ ] Glyph fallback check.
+
+### Phase 2: Ingest + side panel
+- [ ] `nook setup` installs hooks and statusLine into `~/.claude/settings.json` (merge, never overwrite; backup to `settings.json.nook-bak`; tag nook entries so uninstall removes only them).
+- [ ] Event tailer + transcript tailer → AppState reducers. Unit tests with the Phase 0 sample payloads committed under `crates/nook/tests/fixtures/`.
+- [ ] Usage section: context bar split, legend, compact marker, in/out/cost.
+- [ ] Limits section: 5-hour and weekly bars with pace marker, pace text, burn graph, `est` labels when estimated.
+- [ ] Todos, Git, Connections sections.
+- [ ] Cost per prompt chip on each user prompt line (overlay row under the PTY, or a gutter, whatever reads cleanly without fighting Claude Code's own rendering).
+- [ ] Top bar system stats.
+
+### Phase 3: Agents + background
+- [ ] Agents tab: graph (main node, connectors, agent cards with status styles: running solid accent, done dim, queued dashed), timeline lanes colored by activity (read, edit, shell, thinking), selected agent panel (model, time, tokens, tool calls, task text, live log), `x` stop agent (send interrupt or message via PTY, whatever Claude Code supports; document), message an agent.
+- [ ] Background: `nook run` wrapper (spawn, tee to `~/.nook/bg/<id>.log`, record pid, exit code, start time, which agent started it), list, live output with follow, search `/`, attach & type (wrapper only), send output to Claude (paste last N lines into the PTY as a prompt), copy, kill (confirm in-app, never a modal dialog).
+- [ ] `` Ctrl+` `` peek overlay.
+- [ ] Badges on tabs.
+
+### Phase 4: Review + notifications
+- [ ] Review tab: changed files list with reviewed state, unified/split diff, hide whitespace, approve file, revert hunk (`git apply -R` on that hunk, ask first), notes on lines, send notes to Claude in one prompt.
+- [ ] Commit box: Claude drafts the message (ask via PTY or reuse last summary), user edits, `Ctrl+Enter` commits reviewed files with the user's git identity, `Ctrl+Shift+Enter` commits and pushes. Never add co-author trailers.
+- [ ] Notifications: toast on `Stop` (finished) and `Notification` (needs approval / waiting), include project name and one line; click focuses Windows Terminal (best effort). Toggle in bottom bar / config.
+
+### Phase 5: Launcher, recent, time tracking
+- [ ] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser, clone (`gh repo clone` if `gh` signed in, else `git clone`), then open.
+- [ ] Time tracking (8.7) + Time screen (day/week/month, stacked day bars, project share bars, today timeline, 4-week heatmap, month summary, CSV export).
+
+### Phase 6: Fun tab
+- [ ] `nook-games` crate: `Game` trait, registry, save/load, pause when hidden, 30 fps cap only while visible.
+- [ ] All 22 games and their bots (section 8.6). Build in this order so the tab is useful early: Ludo, Chess, Connect Four, Snake, Blocks (Tetris-style), 2048, then the rest.
+- [ ] Game list with save state text (`◐ move 22`, `best 41.2k`), game info panel (started, played time, record), new game (`n`, replaces save), bot level (`d`).
+- [ ] Music: media session now playing + controls; local folder player (`m` toggles source, folder set in config); optional visualizer.
+
+### Phase 7: PowerShell + packaging
+- [ ] `assets/starship.toml` matching `Prompt.dc.html`: two-line prompt, `╭─ ◆ <folder> <dir> ⎇ <branch> ↑n ●n` right side runtime, duration, clock, `╰─❯` green, red after failure.
+- [ ] `nook setup` installs Starship (via `winget install Starship.Starship` if missing, ask first), adds init line to `$PROFILE` (backup first), installs Windows Terminal scheme + JetBrains Mono check, adds `nook` to PATH.
+- [ ] `nook uninstall` reverses all of it.
+- [ ] README with install, keys, screenshots.
+- [ ] Release build, final RAM table.
+
+---
+
+## 8. Feature details
+
+### 8.1 Claude pane
+- Spawn `claude` with the project folder as cwd. Pass through args from `nook . -- <claude args>`.
+- Keep Claude Code's own UI intact. nook adds information around it, never on top of it.
+- On exit of `claude`, show "session ended, Enter to restart, Ctrl+R for launcher".
+
+### 8.2 Usage meter (interesting version)
+- Context bar: three segments (sys `ACCENT_DIM`, files `ACCENT`, chat `TEXT_2`), empty `SELECT`, a `WARN` `▕` at the auto-compact point. Legend line under it.
+- Limit bars: fill color `ACCENT`, or `WARN` when over pace, or `DANGER` above 95%. A `TEXT` `┃` at the pace point. Text line: `▼ 17% under pace · lasts past reset` or `▲ 11% over pace · runs out Sun ~18:00`.
+- Burn graph: braille sparkline, 20 buckets.
+
+### 8.3 Agents visualization
+- Graph auto-lays out up to 6 agents in a row, wraps beyond. Nested agents (an agent spawning agents) indent under their parent.
+- Progress bar `▰▱` is based on the agent's own todos if it has them, else indeterminate (animated sweep, 4 fps).
+- Timeline: one lane per agent, x = wall time since the first agent started, segment color by tool category.
+
+### 8.4 Background processes
+- Must show a process within 200 ms of Claude starting it. "Nothing runs hidden" is the promise.
+- Logs kept 7 days, then deleted (configurable).
+
+### 8.5 Review
+- Reviewed state stored per file hash in `~/.nook/review/<repo-hash>.json`, reset when the file changes again.
+
+### 8.6 Games (22) and bots
+All bots are coded. No AI calls in the fun tab. Each game saves to `~/.nook/games/<id>.json` after every move or every 5 s in real-time games. Only `n` (new game) replaces a save.
+
+| # | Game | Mode | Bot |
+|---|---|---|---|
+| 1 | Territory (Paper.io-style) | you vs 3 bots | bots trace short loops, return home when your head is near their trail, flood-fill to capture |
+| 2 | Blocks (Tetris-style) | solo | SRS rotation, 7-bag, ghost piece, hold |
+| 3 | Snake | solo | |
+| 4 | 2048 | solo | |
+| 5 | Space shooter | solo | wave patterns |
+| 6 | Asteroids | solo | half-block rendering for 2× vertical resolution |
+| 7 | Sokoban | solo | 50 bundled public-domain levels (check licenses, record sources) |
+| 8 | Typing race | you vs bot | bot types at a chosen WPM with realistic variance and typos |
+| 9 | Light cycles (Tron) | you vs 1-3 bots | flood-fill space evaluation, avoid dead ends |
+| 10 | Ludo | you vs 3 bots | priority: capture > enter home > leave yard on 6 > safe square > advance furthest at risk |
+| 11 | Property tycoon (Monopoly-like) | you vs 1-3 bots | buy if cash after purchase > reserve; complete colour sets; build evenly; simple trade acceptance by value. Use original names, no trademarked board names |
+| 12 | Chess | you vs bot | `shakmaty` move gen, alpha-beta with iterative deepening, piece-square tables, levels by depth/time |
+| 13 | Checkers | you vs bot | minimax depth 6-8, forced captures |
+| 14 | Connect Four | you vs bot | minimax with alpha-beta depth 7, center preference |
+| 15 | Reversi | you vs bot | minimax with mobility + corner + stability heuristic |
+| 16 | Snakes and Ladders | you vs 1-3 bots | dice only |
+| 17 | Sea Battle | you vs bot | hunt/target with probability density map |
+| 18 | Gomoku | you vs bot | threat-space search (open fours/threes), shallow minimax |
+| 19 | Mancala (Kalah) | you vs bot | minimax depth 8 |
+| 20 | Go 9×9 | you vs bot | light MCTS with random playouts, time-capped (1-2 s per move, background thread) |
+| 21 | Codebreaker (Mastermind-like) | you guess or bot guesses | Knuth's minimax algorithm |
+| 22 | Nonograms | solo | bundled puzzles + generator, solver verifies unique solution |
+
+Bot levels: easy / normal / hard, mostly by search depth or added randomness.
+
+### 8.7 Time tracking
+- A project is active for a minute if, in that minute, the user pressed a key in nook while that workspace was open, or Claude emitted any hook event for that project.
+- Idle 5 minutes (configurable) ends the span.
+- Split "Claude active" (hook events in the minute) vs "you only".
+- Store spans in `~/.nook/time.db` (SQLite): `spans(project, start_utc, end_utc, kind)`.
+- Day view: today timeline. Week view: the design. Month view: heatmap + per-project totals.
+- Export CSV.
+
+### 8.8 Music
+- Source A: Windows media session. Show title, artist, position; play/pause/next/prev.
+- Source B: local folder (`music_dir` in config), shuffle, repeat, simple queue.
+- Visualizer: only for local playback by default. Optional WASAPI loopback for any audio, off by default, note its CPU cost.
+- Bottom bar shows `♪ <title>` when something plays.
+
+---
+
+## 9. RAM and performance budget
+
+Be honest in the README: the `claude` CLI itself is a Node.js process and uses its own memory (commonly a few hundred MB). nook's budget is for nook only.
+
+| State | nook budget (working set) |
+|---|---|
+| Launcher | ≤ 12 MB |
+| Workspace idle, side panel on | ≤ 25 MB |
+| 5 agents + 3 background processes | ≤ 35 MB |
+| Fun tab, Go/Chess bot thinking | ≤ 45 MB |
+| Local music playing | ≤ 40 MB |
+| Idle CPU | ~0% (no redraw without change) |
+| Hook subcommand run time | < 30 ms |
+
+Measure with Task Manager (Details, Memory (private working set)) or `Get-Process nook | Select WorkingSet64` and record a table per phase in `docs/perf.md`.
+
+Techniques: event-driven redraw, bounded scrollback (default 5,000 lines), tail files from stored offsets, no full-transcript re-parse, games and music load only when opened and drop when closed.
+
+---
+
+## 10. Config (`~/.nook/config.toml`)
+
+```toml
+music_dir = "D:\\Music"
+idle_minutes = 5
+auto_compact_pct = 80
+notify = true
+ascii_fallback = false
+weekly_reset = "Mon 06:00"
+
+[limits]            # only used when Claude Code does not report limits
+five_hour_tokens = 0   # 0 = unknown, show tokens only
+weekly_tokens = 0
+
+[prices.usd_per_mtok]   # keep current with Anthropic pricing
+"opus" = { input = 0.0, output = 0.0, cache_write = 0.0, cache_read = 0.0 }
+"sonnet" = { input = 0.0, output = 0.0, cache_write = 0.0, cache_read = 0.0 }
+"haiku" = { input = 0.0, output = 0.0, cache_write = 0.0, cache_read = 0.0 }
+```
+
+Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 and note the date. Prefer the statusLine's own cost value whenever it exists.
+
+---
+
+## 11. Testing
+
+- Reducers: fixture-driven unit tests from real Phase 0 payloads.
+- Games: rules tests (legal moves, win detection, save/load round-trip) and a bot sanity test per game (bot never makes an illegal move over 1,000 random positions).
+- Setup: test settings.json merge on sample files (existing hooks preserved, nook entries removable).
+- Manual checklist per phase in `docs/manual-test.md`.
+
+---
+
+## 12. Out of scope (for now)
+
+- Editing code inside nook (opens your editor instead).
+- macOS/Linux packaging (keep code portable, but only Windows is tested).
+- AI opponents in games.
+
+---
+
+## 13. Progress log
+
+| Date | Phase | Note |
+|---|---|---|
+| 2026-12-03 | Plan | Designs approved, plan written |

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nook launcher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#858d9a">no workspace open</span>
+<span style="flex:1"></span>
+<span style="color:#858d9a">claude 2.1 · pwsh 7.4</span>
+<span style="color:#858d9a">20:14</span>
+</div>
+
+<div style="flex:1;display:flex;align-items:center;justify-content:center;background:#1a1f29">
+<div style="width:820px;display:flex;flex-direction:column;gap:26px">
+
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<div style="font-size:28px;line-height:34px;font-weight:700"><span style="color:#7ab86b">◆</span> nook</div>
+<div style="color:#858d9a">a workspace for Claude Code</div>
+</div>
+
+<div style="border:1px solid #323944;padding:10px 14px;display:flex;gap:10px;background:#14181f"><span style="color:#7ab86b">›</span><span>fund</span><span style="color:#858d9a">type to filter projects, or paste a path or git URL</span></div>
+
+<div>
+<div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #262d38"><span class="h">Recent workspaces</span><span style="color:#858d9a">^R</span></div>
+<div style="display:grid;grid-template-columns:24px 220px minmax(0,1fr) 110px 110px;column-gap:12px;padding:9px 12px;background:#262d38;border-left:3px solid #7ab86b"><span style="color:#7ab86b">1</span><span style="font-weight:500">fund-hub</span><span style="color:#bbc1cb">~/dev/fund-hub</span><span style="color:#7ab86b">main ↑2</span><span style="color:#bbc1cb;text-align:right">now</span></div>
+<div style="display:grid;grid-template-columns:24px 220px minmax(0,1fr) 110px 110px;column-gap:12px;padding:9px 12px 9px 15px"><span style="color:#858d9a">2</span><span>Big-Brain</span><span style="color:#858d9a">~/work/BigMatrixLab/Big-Brain</span><span style="color:#bbc1cb">dev</span><span style="color:#858d9a;text-align:right">2h ago</span></div>
+<div style="display:grid;grid-template-columns:24px 220px minmax(0,1fr) 110px 110px;column-gap:12px;padding:9px 12px 9px 15px"><span style="color:#858d9a">3</span><span>akkhor</span><span style="color:#858d9a">~/dev/akkhor</span><span style="color:#bbc1cb">main <span style="color:#d4a35a">●</span></span><span style="color:#858d9a;text-align:right">yesterday</span></div>
+<div style="display:grid;grid-template-columns:24px 220px minmax(0,1fr) 110px 110px;column-gap:12px;padding:9px 12px 9px 15px"><span style="color:#858d9a">4</span><span>Relayless</span><span style="color:#858d9a">~/dev/Relayless</span><span style="color:#bbc1cb">main</span><span style="color:#858d9a;text-align:right">Mon</span></div>
+<div style="display:grid;grid-template-columns:24px 220px minmax(0,1fr) 110px 110px;column-gap:12px;padding:9px 12px 9px 15px"><span style="color:#858d9a">5</span><span>portfolio-website</span><span style="color:#858d9a">~/dev/portfolio-website</span><span style="color:#bbc1cb">main</span><span style="color:#858d9a;text-align:right">Nov 28</span></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<div style="border:1px solid #262d38;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span class="h" style="color:#d3d8df">Open folder</span><span style="color:#858d9a">^O</span></div>
+<div style="color:#858d9a">Browse with arrow keys, enter to open. Starts Claude Code in that folder.</div>
+<div style="background:#14181f;padding:6px 10px;color:#bbc1cb">D:\projects\<span style="color:#7ab86b">▌</span></div>
+</div>
+<div style="border:1px solid #262d38;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span class="h" style="color:#d3d8df">Clone repository</span><span style="color:#858d9a">^G</span></div>
+<div style="color:#858d9a">GitHub URL or owner/repo. Uses gh if signed in, then opens it.</div>
+<div style="background:#14181f;padding:6px 10px;color:#858d9a">MisbahKhan0009/…</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">LAUNCH</span>
+<span><span style="color:#d3d8df">↑↓</span> move</span>
+<span><span style="color:#d3d8df">enter</span> open</span>
+<span><span style="color:#d3d8df">1-9</span> quick open</span>
+<span><span style="color:#d3d8df">del</span> forget</span>
+<span><span style="color:#d3d8df">esc</span> back</span>
+<span style="flex:1"></span>
+<span>5 recent · ~/.nook/recent.json</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

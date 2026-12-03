@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows notification</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+</style>
+</helmet>
+<div style="width:420px;height:300px;box-sizing:border-box;background:#0f1218;padding:20px;display:flex;flex-direction:column;gap:14px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df">
+<div style="background:#1a1f29;border:1px solid #323944;border-left:3px solid #7ab86b;padding:14px 16px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#858d9a"><span><span style="color:#7ab86b">◆</span> nook · fund-hub</span><span>now</span></div>
+<div style="font-weight:500">Claude finished</div>
+<div style="color:#bbc1cb">Deadline filter added, 12 tests pass. 4 files to review.</div>
+</div>
+<div style="background:#1a1f29;border:1px solid #323944;border-left:3px solid #d4a35a;padding:14px 16px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#858d9a"><span><span style="color:#d4a35a">◆</span> nook · Big-Brain</span><span>2m</span></div>
+<div style="font-weight:500">Claude needs approval</div>
+<div style="color:#bbc1cb">Run: npx prisma migrate dev  ·  click to open</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
