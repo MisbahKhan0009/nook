@@ -13,7 +13,9 @@ use super::keys::Focus;
 use super::palette::Palette;
 use super::tabs::Tab;
 use super::{App, session, view};
+use crate::ingest::{SessionState, reader};
 use crate::ui::buffer_to_html;
+use crate::ui::gitinfo;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Screen {
@@ -25,7 +27,8 @@ pub enum Screen {
 }
 
 /// Render `screen` at `cols`x`rows` for the project at `path`.
-pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path) -> Result<Buffer> {
+/// With `fixtures`, the side panel shows that captured session (real values, fixed clock).
+pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Option<&Path>) -> Result<Buffer> {
     let root = std::path::absolute(path)?;
     if !root.is_dir() {
         bail!("{} is not a directory", path.display());
@@ -33,6 +36,12 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path) -> Result<Buffe
     let (tx, _rx) = mpsc::channel();
     let mut app = App::new(root.clone(), Vec::new(), tx, true);
     app.git_branch = session::git_branch(&root);
+    if let Some(dir) = fixtures {
+        let st = reader::from_fixture_dir(dir);
+        app.live.now = fixture_now(&st);
+        app.live.git = gitinfo::read(&root);
+        app.live.session = Some(st);
+    }
     match screen {
         Screen::Workspace => {}
         Screen::Explorer => {
@@ -51,8 +60,29 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path) -> Result<Buffe
     Ok(term.backend().buffer().clone())
 }
 
-pub fn write_snapshot(screen: Screen, cols: u16, rows: u16, path: &Path, out: &PathBuf) -> Result<()> {
-    let buf = render(screen, cols, rows, path)?;
+/// The latest timestamp the fixture state carries (unix s), so pace and burn render as captured.
+fn fixture_now(st: &SessionState) -> Option<i64> {
+    let ms = |v: Option<i64>| v.map(|t| t / 1000);
+    [
+        st.burn.iter().map(|b| b.0).max(),
+        ms(st.last_stop_ms),
+        ms(st.prompts.iter().map(|p| p.started_ms).max()),
+        ms(st.last_hook_failure.as_ref().map(|f| f.ts_ms)),
+    ]
+    .into_iter()
+    .flatten()
+    .max()
+}
+
+pub fn write_snapshot(
+    screen: Screen,
+    cols: u16,
+    rows: u16,
+    path: &Path,
+    fixtures: Option<&Path>,
+    out: &PathBuf,
+) -> Result<()> {
+    let buf = render(screen, cols, rows, path, fixtures)?;
     let html = buffer_to_html(&buf, &format!("nook snapshot: {screen:?} {cols}x{rows}"));
     if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -85,7 +115,7 @@ mod tests {
         let d = project();
         for (cols, rows) in [(184, 45), (120, 34)] {
             for s in SCREENS {
-                let buf = render(s, cols, rows, d.path()).unwrap();
+                let buf = render(s, cols, rows, d.path(), None).unwrap();
                 let t = text(&buf);
                 let all = t.join("\n");
                 assert!(t[0].contains("◆ nook"), "{s:?} {cols}: {}", t[0]);
@@ -107,14 +137,24 @@ mod tests {
     #[test]
     fn narrow_widths_hide_panels() {
         let d = project();
-        let all = text(&render(Screen::Workspace, 99, 30, d.path()).unwrap()).join("\n");
+        let all = text(&render(Screen::Workspace, 99, 30, d.path(), None).unwrap()).join("\n");
         assert!(!all.contains("EXPLORER") && !all.contains("USAGE"));
-        let all = text(&render(Screen::Workspace, 149, 40, d.path()).unwrap()).join("\n");
+        let all = text(&render(Screen::Workspace, 149, 40, d.path(), None).unwrap()).join("\n");
         assert!(all.contains("EXPLORER") && !all.contains("USAGE"));
     }
 
     #[test]
+    fn fixtures_fill_the_side_panel() {
+        let d = project();
+        let fx = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+        let all = text(&render(Screen::Workspace, 184, 45, d.path(), Some(&fx)).unwrap()).join("
+");
+        assert!(all.contains("opus 5.5") && all.contains("session 2m"), "{all}");
+        assert!(all.contains("0 / 1.00M"), "{all}");
+    }
+
+    #[test]
     fn rejects_a_missing_dir() {
-        assert!(render(Screen::Workspace, 120, 34, Path::new("no/such/dir/anywhere")).is_err());
+        assert!(render(Screen::Workspace, 120, 34, Path::new("no/such/dir/anywhere"), None).is_err());
     }
 }

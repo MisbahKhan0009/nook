@@ -205,6 +205,14 @@ impl PtyPane {
         PseudoTerminal::new(p.screen()).cursor(Cursor::default().visibility(false)).render(area, buf);
     }
 
+    /// Text of every visible row (as drawn, scrollback included), for matching on screen.
+    pub fn screen_rows(&self) -> Vec<String> {
+        let p = lock(&self.parser);
+        let s = p.screen();
+        let (_, cols) = s.size();
+        s.rows(0, cols).collect()
+    }
+
     /// Absolute cursor position inside `area`, when the program shows its cursor and we
     /// are not scrolled back.
     pub fn cursor(&self, area: Rect) -> Option<(u16, u16)> {

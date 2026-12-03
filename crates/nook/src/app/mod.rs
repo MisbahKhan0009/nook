@@ -4,15 +4,18 @@
 //! the 2 s tick). The loop blocks on it, so an idle nook uses no CPU, and draws at most
 //! every 33 ms.
 
+mod chips;
 pub mod headless;
 mod keys;
 mod layout;
 mod mouse;
 mod palette;
 mod session;
+mod side_model;
 mod tabs;
 mod terminal;
 mod view;
+mod workers;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,6 +38,9 @@ use crate::input::{self, InputEvent, Key};
 use crate::pty::PtyPane;
 use crate::sysstats::Stats;
 use crate::glyphs;
+use crate::ingest::SessionState;
+use crate::ui::gitinfo::GitInfo;
+use crate::ui::mcp::McpServer;
 
 /// Longest gap between two draws while events keep arriving.
 const FRAME: Duration = Duration::from_millis(33);
@@ -52,6 +58,9 @@ pub enum AppEvent {
         branch: Option<Option<String>>,
     },
     ShellVersion(String),
+    Session(Box<SessionState>),
+    Git(Option<GitInfo>),
+    Mcp(Vec<McpServer>),
 }
 
 pub struct App {
@@ -75,6 +84,8 @@ pub struct App {
     message: Option<(String, Instant)>,
     stats: Option<Stats>,
     git_branch: Option<String>,
+    cfg: Config,
+    live: workers::Live,
     layout: Layout,
     /// Tab hit boxes from the last draw.
     tab_hits: Vec<(Rect, usize)>,
@@ -108,6 +119,8 @@ impl App {
             message: None,
             stats: None,
             git_branch: None,
+            cfg: Config::default(),
+            live: workers::Live::default(),
             layout: Layout::default(),
             tab_hits: Vec::new(),
             tx,
@@ -153,9 +166,10 @@ impl App {
         }
     }
 
-    fn spawn(&mut self, cmd: &[String]) -> std::result::Result<PtyPane, String> {
+    fn spawn(&mut self, cmd: &[String], env: &[(String, String)]) -> std::result::Result<PtyPane, String> {
         let c = self.layout.content;
-        session::spawn_pty(cmd, &self.root, c.width, c.height, &self.tx, &self.pending).map_err(|e| format!("{e:#}"))
+        session::spawn_pty(cmd, &self.root, c.width, c.height, env, &self.tx, &self.pending)
+            .map_err(|e| format!("{e:#}"))
     }
 
     fn spawn_claude(&mut self) {
@@ -166,7 +180,9 @@ impl App {
         cmd.extend(self.claude_args.iter().cloned());
         // Drop the old child first so it is killed before the new one starts.
         self.claude = None;
-        match self.spawn(&cmd) {
+        // Each Claude start gets its own pane id, so its hooks write to a fresh session dir.
+        let id = self.live.new_session(&self.tx);
+        match self.spawn(&cmd, &[("NOOK_PANE_ID".to_string(), id)]) {
             Ok(p) => (self.claude, self.claude_err) = (Some(p), None),
             Err(e) => self.claude_err = Some(e),
         }
@@ -178,7 +194,7 @@ impl App {
         }
         let cmd = self.shell.cmd.clone();
         self.shell_pane = None;
-        match self.spawn(&cmd) {
+        match self.spawn(&cmd, &[]) {
             Ok(p) => (self.shell_pane, self.shell_err) = (Some(p), None),
             Err(e) => self.shell_err = Some(e),
         }
@@ -385,6 +401,9 @@ impl App {
                 }
             }
             AppEvent::ShellVersion(label) => self.shell_label = label,
+            AppEvent::Session(st) => self.live.on_session(*st),
+            AppEvent::Git(g) => self.live.git = g,
+            AppEvent::Mcp(m) => self.live.mcp = Some(m),
         }
     }
 
@@ -465,6 +484,8 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     let size = term.size()?;
     app.relayout(Rect::new(0, 0, size.width, size.height));
     app.git_branch = session::git_branch(&root);
+    app.cfg = cfg;
+    app.live.start(&tx, &root);
     app.spawn_claude();
 
     let input_tx = tx.clone();

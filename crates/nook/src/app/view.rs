@@ -5,14 +5,14 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Color;
 
-use super::App;
+use super::{App, chips, side_model};
 use super::keys::Focus;
 use super::tabs::Tab;
 use crate::glyphs;
 use crate::theme::*;
 use crate::ui::draw::{fill, put, st, truncate, width};
 use crate::ui::{
-    BottomBarModel, SidePanelModel, TabItem, TopBarModel, bottom_bar, pane_header, side_panel, top_bar,
+    BottomBarModel, TabItem, TopBarModel, bottom_bar, pane_header, side_panel, top_bar,
 };
 
 const ENDED: &str = "session ended · enter to restart · ctrl+r launcher";
@@ -39,7 +39,18 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
     }
     draw_center(app, buf);
     if let Some(r) = l.side {
-        side_panel(buf, r, &SidePanelModel { git_branch: app.git_branch.clone(), ..Default::default() });
+        let tz = *chrono::Local::now().offset();
+        let now = app.live.now.unwrap_or_else(|| chrono::Utc::now().timestamp());
+        let model = side_model::build(
+            app.live.session.as_ref(),
+            app.live.git.as_ref(),
+            app.git_branch.as_deref(),
+            app.live.mcp.as_deref(),
+            &app.cfg,
+            now,
+            tz,
+        );
+        side_panel(buf, r, &model);
     }
     bottom_bar(buf, l.bottom, &bottom_model(app));
 
@@ -58,7 +69,10 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
     let l = app.layout;
     fill(buf, l.center, BG_PANE);
     let right = match app.tab {
-        Tab::Claude => "–".to_string(),
+        Tab::Claude => {
+            let st = app.live.session.as_ref();
+            crate::ui::fmt::session_header(st.and_then(|s| s.model.as_deref()), st.and_then(|s| s.duration_ms))
+        }
         Tab::Shell => app.shell_label.clone(),
         _ => String::new(),
     };
@@ -69,6 +83,8 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
         return;
     }
     let content = l.content;
+    let is_claude = app.tab == Tab::Claude;
+    let prompts = app.live.session.as_ref().map(|s| s.prompts.as_slice()).filter(|p| !p.is_empty());
     let (pane, err) = match app.tab {
         Tab::Claude => (&mut app.claude, &app.claude_err),
         _ => (&mut app.shell_pane, &app.shell_err),
@@ -77,6 +93,9 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
         (Some(p), _) => {
             if p.exited().is_none() {
                 p.render(content, buf);
+                if let Some(st) = prompts.filter(|_| is_claude) {
+                    chips::overlay(buf, content, &p.screen_rows(), st);
+                }
             } else {
                 centered(buf, content, 0, ENDED, MUTED);
             }

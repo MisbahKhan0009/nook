@@ -80,6 +80,9 @@ enum DevCmd {
         /// Project folder to show (default: the current directory).
         #[arg(long, default_value = ".")]
         path: PathBuf,
+        /// Feed a directory of captured fixtures through the ingest reducers.
+        #[arg(long)]
+        fixtures: Option<PathBuf>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -136,8 +139,8 @@ fn main() {
             SpikeCmd::Pty { cmd } => spike::pty::run(cmd),
         },
         Some(Cmd::Dev { cmd }) => match cmd {
-            DevCmd::Snapshot { screen, cols, rows, path, out } => {
-                app::headless::write_snapshot(screen, cols, rows, &path, &out)
+            DevCmd::Snapshot { screen, cols, rows, path, fixtures, out } => {
+                app::headless::write_snapshot(screen, cols, rows, &path, fixtures.as_deref(), &out)
             }
             DevCmd::Glyphs => {
                 glyphs::print_check();
@@ -197,8 +200,9 @@ mod tests {
     #[test]
     fn dev_snapshot_options() {
         match parse(&["dev", "snapshot", "--out", "x.html"]).cmd {
-            Some(Cmd::Dev { cmd: DevCmd::Snapshot { screen, cols, rows, path, out } }) => {
+            Some(Cmd::Dev { cmd: DevCmd::Snapshot { screen, cols, rows, path, fixtures, out } }) => {
                 assert_eq!((screen, cols, rows), (Screen::Workspace, 184, 45));
+                assert_eq!(fixtures, None);
                 assert_eq!(path, PathBuf::from("."));
                 assert_eq!(out, PathBuf::from("x.html"));
             }

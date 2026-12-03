@@ -152,12 +152,15 @@ impl Poller {
 
 /// Poll `session_dir` forever on a background thread; `on_update` gets a new
 /// state whenever it changed. The thread ends with the process.
-pub fn spawn(session_dir: PathBuf, mut on_update: impl FnMut(SessionState) + Send + 'static) -> JoinHandle<()> {
+/// `on_update` returns `false` to stop the reader (e.g. Claude was restarted with a new pane id).
+pub fn spawn(session_dir: PathBuf, mut on_update: impl FnMut(Option<SessionState>) -> bool + Send + 'static) -> JoinHandle<()> {
     thread::spawn(move || {
         let mut p = Poller::new(session_dir);
         loop {
-            if p.poll() {
-                on_update(p.state.clone());
+            // `None` is a heartbeat, so a stale reader notices even when nothing changes.
+            let keep = if p.poll() { on_update(Some(p.state.clone())) } else { on_update(None) };
+            if !keep {
+                return;
             }
             thread::sleep(POLL);
         }
@@ -272,10 +275,30 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         append_event(d.path(), "PreCompact", &json!({})).unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
-        let _h = spawn(d.path().to_path_buf(), move |s| {
-            let _ = tx.send(s);
+        let h = spawn(d.path().to_path_buf(), move |s| match s {
+            Some(s) => tx.send(s).is_ok(),
+            None => true,
         });
         let s = rx.recv_timeout(Duration::from_secs(5)).expect("an update");
         assert_eq!(s.compacts.len(), 1);
+        // Dropping the receiver makes the next send fail; a new change then stops the thread.
+        drop(rx);
+        append_event(d.path(), "PreCompact", &json!({})).unwrap();
+        let t0 = std::time::Instant::now();
+        while !h.is_finished() && t0.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(h.is_finished());
+    }
+
+    #[test]
+    fn spawn_stops_on_heartbeat_false() {
+        let d = tempfile::tempdir().unwrap();
+        let h = spawn(d.path().to_path_buf(), |_| false);
+        let t0 = std::time::Instant::now();
+        while !h.is_finished() && t0.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(h.is_finished());
     }
 }

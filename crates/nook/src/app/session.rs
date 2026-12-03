@@ -25,11 +25,12 @@ pub fn spawn_pty(
     cwd: &Path,
     cols: u16,
     rows: u16,
+    env: &[(String, String)],
     tx: &Sender<AppEvent>,
     pending: &Arc<AtomicBool>,
 ) -> Result<PtyPane> {
     let (tx, pending) = (tx.clone(), pending.clone());
-    PtyPane::spawn(cmd, cwd, cols, rows, &[], move || {
+    PtyPane::spawn(cmd, cwd, cols, rows, env, move || {
         // Only the first output since the last draw sends an event.
         if !pending.swap(true, Ordering::AcqRel) {
             let _ = tx.send(AppEvent::PtyOutput);
