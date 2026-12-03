@@ -47,7 +47,7 @@ Command: `nook` (launcher) or `nook .` / `nook <path>` (open workspace).
 |---|---|---|
 | Language | Rust (stable, 2021 edition) | Small, fast, low RAM, single exe |
 | TUI | `ratatui` + `crossterm` | Mature, works in Windows Terminal and conhost |
-| Embedded Claude Code | `portable-pty` (ConPTY on Windows) + `vt100` parser + `tui-term` widget | Runs the real `claude` CLI inside a pane. If `vt100` mis-renders Claude Code's UI, switch the parser to `alacritty_terminal` (heavier but complete). Decide in Phase 0. |
+| Embedded Claude Code | `portable-pty` (ConPTY on Windows) + `vt100` parser + `tui-term` widget | Runs the real `claude` CLI inside a pane. Phase 0 decision: keep `vt100` (colors, cursor, prompts, resize all correct; the failures were input, scroll and Unicode width, see `docs/phase0-findings.md`). Revisit only if a Unicode-width fixture can't be fixed in `vt100`. |
 | File watching | `notify` | Hook event files, git changes, file tree |
 | Git | shell out to `git` (and `gh` for clone) | Avoids libgit2 size; git is already installed |
 | System stats | `sysinfo` (only CPU, memory, networks, own process refreshed) | Refresh every 2 s, nothing else |
@@ -194,25 +194,26 @@ Uppercase section headers (`USAGE`, `LIMITS`…) are small, letter-spaced, `MUTE
 
 ## 6. Where every number comes from
 
-Phase 0 must confirm each row on this machine and record the real field names here.
+Confirmed on Windows 11 with Claude Code 2.1.325 in Phase 0 (2026-12-04); details and payload key lists in `docs/phase0-findings.md`, sample payloads in `crates/nook/tests/fixtures/`. Payloads change between Claude Code versions: read every field defensively.
 
 | Shown | Source | Notes |
 |---|---|---|
-| Model, session duration | statusLine JSON (`model.display_name`, `cost.total_duration_ms`) | |
-| Session cost | statusLine JSON `cost.total_cost_usd` | |
-| Tokens in / out | transcript JSONL `message.usage` (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`) summed | |
-| Context used / max | statusLine JSON context fields if present; else last assistant message usage (input + cache read + cache creation) vs model window | Label `est` when computed |
+| Model, session duration | statusLine JSON `model.display_name` (`model.id` for price lookup), `cost.total_duration_ms` | Confirmed |
+| Session cost | statusLine JSON `cost.total_cost_usd` | Confirmed. Also there: `cost.total_api_duration_ms`, `cost.total_lines_added`, `cost.total_lines_removed` |
+| Tokens in / out | transcript JSONL `message.usage` on `type: "assistant"` entries (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`, `output_tokens_details.thinking_tokens`) summed. Session totals also in statusLine `context_window.total_input_tokens` / `total_output_tokens` | Confirmed |
+| Context used / max | statusLine JSON `context_window.used_percentage`, `context_window.context_window_size`, `context_window.current_usage.*` (`remaining_percentage` also there) | Confirmed, official: no `est` needed. `used_percentage` and `current_usage` are `null` before the first reply: show `–` |
 | Context split sys / files / chat | estimate from transcript: first-turn cached prefix ≈ system+tools; tool results of Read/Grep/Glob ≈ files; the rest ≈ chat | Always label as approximate in a tooltip line |
-| Auto-compact marker | configurable, default 80% of window | |
-| 5-hour and weekly limit % | official fields from statusLine JSON if the installed Claude Code provides them; otherwise estimate from transcript timestamps and token totals against a user-set budget in config | When estimated, show `est` next to the %. Never invent the reset time: compute 5-hour windows from first message time; weekly reset from config |
+| Auto-compact marker | configurable, default 80% of window | `PreCompact` hook (`trigger`: `manual` / auto) marks when it happened |
+| 5-hour and weekly limit % | statusLine JSON `rate_limits.five_hour.used_percentage` + `rate_limits.five_hour.resets_at`, `rate_limits.seven_day.used_percentage` + `rate_limits.seven_day.resets_at` (`resets_at` = Unix seconds) | Confirmed, official: use these and the real reset times. Fall back to the config estimate (label `est`) only when `rate_limits` is missing |
 | Pace marker | elapsed share of the window (time) | Pure math |
 | "x% under/over pace", "runs out ~time" | linear projection of current burn rate | Pure math on the above |
 | Burn graph | tokens per 15 min bucket in the current 5-hour window | |
 | Cost per prompt (tokens, $, seconds) | transcript: group entries between user prompts, sum usage, price table in config; duration from timestamps | Price table must be editable in config |
-| Todos | hook `PostToolUse` where `tool_name` is the todo tool (`TodoWrite` today); read `tool_input.todos` | |
-| Agents | hook `PreToolUse`/`PostToolUse` for the subagent tool (`Task` / `Agent`), `tool_input.description`, `prompt`, `subagent_type`; `SubagentStop` event; subagent tool calls via hook events (check for agent id field) or sidechain transcript entries | Phase 0: find how a subagent's own tool calls are identified |
-| Agent tokens, model | sidechain transcript entries usage + model | |
-| Background processes | hook `PreToolUse` on `Bash` with `tool_input.run_in_background == true`: rewrite the command through `nook run --id …` using the hook's input-modification output, if supported. Fallback: detect child processes of the `claude` process with `sysinfo` and read Claude Code's own background output files if they exist | "Attach & type" only works with the wrapper. Hide that action in fallback mode |
+| Todos | hook `PostToolUse` where `tool_name` is a todo tool (`TodoWrite`: `tool_input.todos[]`) | **Not available in Claude Code 2.1.325**: no todo tool exists there, so the section shows `–`. Keep the `TodoWrite` reader for builds that have it |
+| Agents | hook `PreToolUse`/`PostToolUse` with `tool_name == "Agent"`: `tool_input.description`, `prompt`, `subagent_type`, `model`. A subagent's own tool calls carry `agent_id` + `agent_type` at the top level of `PreToolUse`/`PostToolUse` (absent for the main agent). `SubagentStop`: `agent_id`, `agent_type`, `agent_transcript_path`, `last_assistant_message`. Subagents end with a `SubagentHandback` tool call (`tool_input.message`). `Stop`/`SubagentStop` list running work in `background_tasks[]` (`id`, `type: "subagent"`, `status`, `agent_type`, `description`) | Confirmed |
+| Agent tokens, model | subagent transcripts `~/.claude/projects/<encoded cwd>/<session_id>/subagents/agent-<agent_id>.jsonl` (+ `.meta.json`): `message.usage` + `message.model` | Confirmed location; main transcript has only `isSidechain: false` entries |
+| Background processes | hook `PreToolUse` on `Bash` with `tool_input.run_in_background == true`: rewrite the command through `nook run --id …` with `hookSpecificOutput.updatedInput`. `PostToolUse.tool_response.backgroundTaskId` gives Claude's task id; Claude's own output file is `%TEMP%\claude\<hash>\<session_id>\tasks\<task_id>.output`; Claude stops it with `TaskStop` (`tool_input.task_id`) | Confirmed: input rewrite works, so the wrapper is the main path. Fallback (child processes via `sysinfo` + Claude's `.output` file) only if a future version drops `updatedInput`. "Attach & type" only works with the wrapper |
+| Needs approval / finished (toasts) | hook `Notification` (`notification_type: "permission_prompt"`, `message`), hook `Stop` | Confirmed |
 | Git branch, ahead/behind, changes | `git status --porcelain=v2 --branch`, `git diff --numstat HEAD` | Re-run on file change, debounced 500 ms |
 | MCP servers | `claude mcp list` (run on demand and every 5 min, cached) | |
 | Hooks ok / failed | nook's own hook wrapper logs + hook error lines found in the transcript | |
@@ -243,16 +244,19 @@ Part A, built in the cloud session (compiles on Linux and Windows):
 - Note: built, tested (8 tests) and smoke-tested on Linux. Release binary 1.4 MB, `spike pty` 6.5 MB RAM on Linux. Windows compile not yet verified (the cloud sandbox can't download the Windows std library), so part B starts with the first Windows build.
 
 Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
-- [ ] Build: `cargo build --release`.
-- [ ] `nook spike install`, then run the scripted Claude session in `docs/phase0-run.md` (reads, edits, a background command, todos, two subagents in parallel, one permission prompt).
-- [ ] `nook spike report` and commit `docs/phase0-findings.md` plus a trimmed fixture set in `crates/nook/tests/fixtures/` (strip any private file contents).
-- [ ] Answer in the findings file: (1) which statusline fields exist (cost, context, any rate-limit or reset fields)? (2) the todo tool name and its input shape, (3) the subagent tool name, its input, and how a subagent's own tool calls are identified (agent id on hook payloads, or only sidechain transcript entries), (4) does `Bash` input carry `run_in_background`, and can a `PreToolUse` hook rewrite `tool_input` (test with `hookSpecificOutput.updatedInput`)? (5) transcript path and the usage fields per assistant message.
-- [ ] `nook spike pty` with `claude` inside: check colors, input box, spinners, permission prompt, scrolling, resize, paste. Note anything broken. Decision: keep `vt100` or switch to `alacritty_terminal`.
-- [ ] Record RAM of `nook spike pty` (nook process only, idle and while Claude streams) in `docs/perf.md`.
-- [ ] `nook spike uninstall`, confirm `~/.claude/settings.json` is back to the original.
-- [ ] Update section 6 of this plan with the real field names, tick boxes, push.
+- [x] Build: `cargo build --release`.
+- [x] `nook spike install`, then run the scripted Claude session in `docs/phase0-run.md` (reads, edits, a background command, todos, two subagents in parallel, one permission prompt).
+- [x] `nook spike report` and commit `docs/phase0-findings.md` plus a trimmed fixture set in `crates/nook/tests/fixtures/` (strip any private file contents).
+- [x] Answer in the findings file: (1) which statusline fields exist (cost, context, any rate-limit or reset fields)? (2) the todo tool name and its input shape, (3) the subagent tool name, its input, and how a subagent's own tool calls are identified (agent id on hook payloads, or only sidechain transcript entries), (4) does `Bash` input carry `run_in_background`, and can a `PreToolUse` hook rewrite `tool_input` (test with `hookSpecificOutput.updatedInput`)? (5) transcript path and the usage fields per assistant message.
+- [x] `nook spike pty` with `claude` inside: check colors, input box, spinners, permission prompt, scrolling, resize, paste. Note anything broken. Decision: keep `vt100` or switch to `alacritty_terminal`.
+- [x] Record RAM of `nook spike pty` (nook process only, idle and while Claude streams) in `docs/perf.md`.
+- [x] `nook spike uninstall`, confirm `~/.claude/settings.json` is back to the original.
+- [x] Update section 6 of this plan with the real field names, tick boxes, push.
+
+- Note: Windows build needed no fixes. `spike pty` needed one: answer ConPTY's `CSI 6n` cursor query, or the pane stays blank. `spike report` got `--session <id>` so other Claude sessions running during the capture stay out. Checklist: 6 pass, paste partial, scrollback and Bengali/emoji fail (input, scroll and width issues, not colors); follow-ups listed in `docs/phase0-findings.md`. Todo tool: none in Claude Code 2.1.325. RAM 1.2 to 9.9 MB.
 
 ### Phase 1: Shell of the app
+- [ ] Phase 0 follow-ups for the PTY pane (`docs/phase0-findings.md`, "Phase 1 follow-ups"): raw VT input passthrough (paste, emoji), scroll via Claude's own scrolling (mouse wheel, PgUp/PgDn), answer terminal queries, Unicode-width fixture test.
 - [ ] Theme constants, layout grid, top bar, bottom bar, mode badges.
 - [ ] Claude tab with embedded PTY, input forwarding, resize, scrollback (mouse wheel + `Shift+PgUp/PgDn`).
 - [ ] Explorer: tree, expand/collapse, git markers `M A D ?`, selected row style, open file in `$EDITOR` or `notepad` on Enter (nook is not an editor).
@@ -471,3 +475,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-03 | 0 | Phase 0 refined: part A (tools) in cloud, part B (capture) on Windows |
 | 2026-12-03 | 0 | Part A done: capture hooks, statusline, install/uninstall, report, PTY spike. Run guide in docs/phase0-run.md |
 | 2026-12-03 | Plan | Added GitHub account repo picker + create repo, setup wizard, Explorer "Open with nook" (designs + 8.9 to 8.11) |
+| 2026-12-04 | 0 | Part B done on Windows 11 (Claude Code 2.1.325): captured payloads, findings, fixtures, section 6 filled in. Official rate limits and context % exist; no todo tool; hook input rewrite works. PTY: fixed blank pane (CSI 6n), keep `vt100`. RAM ≤ 9.9 MB |

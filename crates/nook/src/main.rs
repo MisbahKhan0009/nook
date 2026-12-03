@@ -47,6 +47,9 @@ enum SpikeCmd {
         /// Output file.
         #[arg(long, default_value = "docs/phase0-findings.md")]
         out: String,
+        /// Only use captures whose session_id starts with this (other sessions are ignored).
+        #[arg(long)]
+        session: Option<String>,
     },
     /// Run a command (default: claude) inside an embedded terminal pane.
     Pty {
@@ -71,7 +74,7 @@ fn main() {
         Cmd::Spike { cmd } => match cmd {
             SpikeCmd::Install { force_statusline } => spike::settings::install(force_statusline),
             SpikeCmd::Uninstall => spike::settings::uninstall(),
-            SpikeCmd::Report { out } => spike::report::run(&out),
+            SpikeCmd::Report { out, session } => spike::report::run(&out, session.as_deref()),
             SpikeCmd::Pty { cmd } => spike::pty::run(cmd),
         },
     };

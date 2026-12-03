@@ -1,0 +1,1 @@
+{"ts": 1796325315415, "event": "SessionEnd", "payload": {"session_id": "00000000-0000-4000-8000-000000000001", "transcript_path": "<transcript_path>", "cwd": "<cwd>", "scratchpad_dir": "<scratchpad_dir>", "prompt_id": "prompt-1", "hook_event_name": "SessionEnd", "reason": "prompt_input_exit"}}

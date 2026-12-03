@@ -51,20 +51,34 @@ pub fn run(cmd: Vec<String>) -> Result<()> {
     let dirty = Arc::new(AtomicBool::new(true));
     let exited = Arc::new(AtomicBool::new(false));
 
+    let writer = Arc::new(Mutex::new(pair.master.take_writer()?));
+
     // Reader thread: PTY output -> parser.
     {
         let mut reader = pair.master.try_clone_reader()?;
         let parser = parser.clone();
         let dirty = dirty.clone();
         let exited = exited.clone();
+        let writer = writer.clone();
         thread::spawn(move || {
             let mut buf = [0u8; 16 * 1024];
             loop {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
+                        let mut cursor = None;
                         if let Ok(mut p) = parser.lock() {
                             p.process(&buf[..n]);
+                            cursor = Some(p.screen().cursor_position());
+                        }
+                        // ConPTY (and some programs) ask "where is the cursor?" with
+                        // CSI 6n and wait for the reply; without it nothing is drawn.
+                        if let Some((row, col)) = cursor
+                            && buf[..n].windows(4).any(|w| w == b"\x1b[6n")
+                            && let Ok(mut w) = writer.lock()
+                        {
+                            let _ = write!(w, "\x1b[{};{}R", row + 1, col + 1);
+                            let _ = w.flush();
                         }
                         dirty.store(true, Ordering::Release);
                     }
@@ -74,7 +88,14 @@ pub fn run(cmd: Vec<String>) -> Result<()> {
             dirty.store(true, Ordering::Release);
         });
     }
-    let mut writer = pair.master.take_writer()?;
+    let send = |bytes: &[&[u8]]| {
+        if let Ok(mut w) = writer.lock() {
+            for b in bytes {
+                let _ = w.write_all(b);
+            }
+            let _ = w.flush();
+        }
+    };
 
     enable_raw_mode()?;
     let mut stdout = std::io::stdout();
@@ -148,15 +169,11 @@ pub fn run(cmd: Vec<String>) -> Result<()> {
                         dirty.store(true, Ordering::Release);
                     }
                     if let Some(bytes) = key_bytes(&k) {
-                        let _ = writer.write_all(&bytes);
-                        let _ = writer.flush();
+                        send(&[&bytes]);
                     }
                 }
                 Event::Paste(s) => {
-                    let _ = writer.write_all(b"\x1b[200~");
-                    let _ = writer.write_all(s.as_bytes());
-                    let _ = writer.write_all(b"\x1b[201~");
-                    let _ = writer.flush();
+                    send(&[b"\x1b[200~", s.as_bytes(), b"\x1b[201~"]);
                 }
                 Event::Resize(c, r) => {
                     let pr = r.saturating_sub(1).max(1);

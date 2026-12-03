@@ -89,12 +89,12 @@ fn read_jsonl(path: &Path) -> Vec<Value> {
         .collect()
 }
 
-pub fn run(out_path: &str) -> Result<()> {
+pub fn run(out_path: &str, session: Option<&str>) -> Result<()> {
     let dir = paths::spike_dir();
     if !dir.exists() {
         anyhow::bail!("no captures in {} yet; run `nook spike install` and a Claude session first", dir.display());
     }
-    let md = build_report(&dir)?;
+    let md = build_report(&dir, session)?;
     let out = PathBuf::from(out_path);
     if let Some(p) = out.parent() {
         fs::create_dir_all(p)?;
@@ -105,7 +105,9 @@ pub fn run(out_path: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn build_report(dir: &Path) -> Result<String> {
+/// `session`: keep only payloads whose `session_id` starts with it, so other
+/// Claude sessions running while the capture was installed don't leak in.
+pub fn build_report(dir: &Path, session: Option<&str>) -> Result<String> {
     let mut events: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     let mut status: Vec<Value> = Vec::new();
     for entry in fs::read_dir(dir)? {
@@ -117,6 +119,10 @@ pub fn build_report(dir: &Path) -> Result<String> {
         let rows: Vec<Value> = read_jsonl(&p)
             .into_iter()
             .map(|r| r.get("payload").cloned().unwrap_or(Value::Null))
+            .filter(|p| match session {
+                Some(s) => p.get("session_id").and_then(Value::as_str).is_some_and(|id| id.starts_with(s)),
+                None => true,
+            })
             .collect();
         if name == "statusline" {
             status = rows;
@@ -363,7 +369,7 @@ mod tests {
         ]);
         write("statusline.jsonl", &[serde_json::json!({"model":{"display_name":"Opus"},"cost":{"total_cost_usd":1.2}})]);
 
-        let md = build_report(dir.path()).unwrap();
+        let md = build_report(dir.path(), None).unwrap();
         assert!(md.contains("| `Bash` | 1 |"));
         assert!(md.contains("`todos[].status`"));
         assert!(md.contains("`subagent_type`"));
@@ -373,5 +379,26 @@ mod tests {
         assert!(md.contains("`cost.total_cost_usd`"));
         // command text must not leak into the report
         assert!(!md.contains("npm run dev"));
+
+        // session filter: only the Bash row has session_id "s"
+        let md = build_report(dir.path(), Some("s")).unwrap();
+        assert!(md.contains("| `Bash` | 1 |"));
+        assert!(!md.contains("`subagent_type`"));
+        let md = build_report(dir.path(), Some("other")).unwrap();
+        assert!(!md.contains("| `Bash` |"));
+    }
+
+    /// The committed Phase 0 fixtures (real Windows payloads, sanitized) still parse
+    /// and carry the fields later phases rely on.
+    #[test]
+    fn report_from_committed_fixtures() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+        let md = build_report(&dir, None).unwrap();
+        assert!(md.contains("Official limit fields present: YES"));
+        assert!(md.contains("`rate_limits.five_hour.resets_at`"));
+        assert!(md.contains("run_in_background` seen: **YES**"));
+        assert!(md.contains("PreToolUse: `agent_id`"));
+        assert!(md.contains("| Notification | 1 |"));
+        assert!(md.contains("### `Agent` tool_input"));
     }
 }
