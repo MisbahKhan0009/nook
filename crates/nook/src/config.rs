@@ -36,6 +36,8 @@ pub struct Config {
     pub idle_minutes: u32,
     pub auto_compact_pct: u32,
     pub notify: bool,
+    /// Wrap Claude's background Bash calls in `nook run` (sets `NOOK_BG_WRAP=1`).
+    pub bg_wrapper: bool,
     pub ascii_fallback: bool,
     pub clone_dir: Option<String>,
     pub weekly_reset: String,
@@ -50,6 +52,7 @@ impl Default for Config {
             idle_minutes: 5,
             auto_compact_pct: 80,
             notify: true,
+            bg_wrapper: true,
             ascii_fallback: false,
             clone_dir: None,
             weekly_reset: "Mon 06:00".into(),

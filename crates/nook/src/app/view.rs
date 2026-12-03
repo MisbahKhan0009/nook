@@ -26,9 +26,10 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
 
     let top = TopBarModel {
         project: app.project.clone(),
-        tabs: Tab::ALL.iter().map(|t| TabItem { label: t.label().into(), badge: None }).collect(),
+        tabs: Tab::ALL.iter().map(|t| TabItem { label: t.label().into(), badge: app.badge(*t) }).collect(),
         active: app.tab.index(),
         stats: app.stats.clone(),
+        note: Some(app.tab_header_right(app.tab)).filter(|n| app.tab.full_screen() && !n.is_empty()),
         clock: chrono::Local::now().format("%H:%M").to_string(),
     };
     app.tab_hits = top_bar(buf, l.top, &top);
@@ -53,6 +54,9 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
         side_panel(buf, r, &model);
     }
     bottom_bar(buf, l.bottom, &bottom_model(app));
+    if app.peek {
+        crate::ui::peek_overlay(buf, l.center, &app.bg_view());
+    }
 
     if let Some(p) = app.palette.as_mut() {
         return Some(p.render(buf, area));
@@ -68,12 +72,19 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
 fn draw_center(app: &mut App, buf: &mut Buffer) {
     let l = app.layout;
     fill(buf, l.center, BG_PANE);
+    // Agents and bg draw their own headers over the whole body, like their designs.
+    match app.tab {
+        Tab::Agents => return crate::ui::agents_screen(buf, l.center, &app.agents_view()),
+        Tab::Bg => return crate::ui::bg_screen(buf, l.center, &app.bg_view()),
+        _ => {}
+    }
     let right = match app.tab {
         Tab::Claude => {
             let st = app.live.session.as_ref();
             crate::ui::fmt::session_header(st.and_then(|s| s.model.as_deref()), st.and_then(|s| s.duration_ms))
         }
         Tab::Shell => app.shell_label.clone(),
+        Tab::Agents | Tab::Bg => app.tab_header_right(app.tab),
         _ => String::new(),
     };
     let focused = app.focus == Focus::Pane;
@@ -125,7 +136,10 @@ fn bottom_model(app: &mut App) -> BottomBarModel {
     let h = |k: &str, l: &str| (k.to_string(), l.to_string());
     let pty_focused = app.pty_focused();
     let ascii = glyphs::is_ascii();
-    let hints = if app.palette.is_none() && app.focus == Focus::Explorer {
+    let tab_bar = app.tab_bar().filter(|_| app.palette.is_none() && app.focus == Focus::Pane);
+    let hints = if let Some((hints, _)) = &tab_bar {
+        hints.clone()
+    } else if app.palette.is_none() && app.focus == Focus::Explorer {
         let (ud, lr) = if ascii { ("up/dn", "lt/rt") } else { ("↑↓", "←→") };
         vec![h(ud, "move"), h("enter", "open"), h(lr, "fold"), h("esc", "back")]
     } else if pty_focused {
@@ -141,15 +155,22 @@ fn bottom_model(app: &mut App) -> BottomBarModel {
         ]
     };
     let mut right = Vec::new();
+    if let Some(q) = app.prompt() {
+        right.push((q, WARN));
+    }
     if let Some((msg, _)) = &app.message {
         right.push((msg.clone(), WARN));
     }
-    right.push((
-        match &app.git_branch {
-            Some(b) => format!("{} · {b}", app.shell_label),
-            None => app.shell_label.clone(),
-        },
-        MUTED,
-    ));
+    if let Some((_, note)) = &tab_bar {
+        right.push(((*note).to_string(), MUTED));
+    } else {
+        right.push((
+            match &app.git_branch {
+                Some(b) => format!("{} · {b}", app.shell_label),
+                None => app.shell_label.clone(),
+            },
+            MUTED,
+        ));
+    }
     BottomBarModel { mode: app.tab.mode().into(), hints, right }
 }

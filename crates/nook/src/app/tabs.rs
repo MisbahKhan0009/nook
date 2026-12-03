@@ -41,14 +41,22 @@ impl Tab {
         matches!(self, Tab::Claude | Tab::Shell)
     }
 
+    /// Tabs with their own key handler (not a PTY).
+    pub fn has_keys(self) -> bool {
+        matches!(self, Tab::Agents | Tab::Bg)
+    }
+
+    /// Tabs drawn over the whole body like their designs: no explorer, side panel or pane header.
+    pub fn full_screen(self) -> bool {
+        matches!(self, Tab::Agents | Tab::Bg)
+    }
+
     /// Text for tabs that arrive in a later phase.
     pub fn empty_state(self) -> Option<&'static str> {
         match self {
-            Tab::Agents => Some("no agents yet · Phase 3"),
-            Tab::Bg => Some("no background processes yet · Phase 3"),
             Tab::Review => Some("nothing to review yet · Phase 4"),
             Tab::Fun => Some("games arrive in Phase 6"),
-            Tab::Claude | Tab::Shell => None,
+            Tab::Claude | Tab::Shell | Tab::Agents | Tab::Bg => None,
         }
     }
 }

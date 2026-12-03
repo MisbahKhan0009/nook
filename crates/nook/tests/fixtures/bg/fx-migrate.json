@@ -1,0 +1,1 @@
+{"id": "fx-migrate", "pane": "fixture", "cmd": "npx prisma migrate dev", "by": "main", "pid": 9120, "cwd": "C:/work/app", "started_ms": 1796325010000, "ended_ms": 1796325014000, "exit_code": 1}

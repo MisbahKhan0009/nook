@@ -27,6 +27,7 @@ fn top_model() -> TopBarModel {
             net_down_bps: Some(18_400.0),
             net_up_bps: Some(4_200.0),
         }),
+        note: None,
         clock: "20:14".into(),
     }
 }

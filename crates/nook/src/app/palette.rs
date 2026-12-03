@@ -22,6 +22,7 @@ pub enum Command {
     Clone,
     TimePerProject,
     Setup,
+    Peek,
     Quit,
 }
 
@@ -36,7 +37,7 @@ const fn item(cmd: Command, label: &'static str, hint: &'static str) -> Item {
     Item { cmd, label, hint }
 }
 
-pub const ITEMS: [Item; 17] = [
+pub const ITEMS: [Item; 18] = [
     item(Command::Go(Tab::Claude), "Go to claude", "alt+1"),
     item(Command::Go(Tab::Agents), "Go to agents", "alt+2"),
     item(Command::Go(Tab::Bg), "Go to bg", "alt+3"),
@@ -48,6 +49,7 @@ pub const ITEMS: [Item; 17] = [
     item(Command::FocusExplorer, "Focus explorer", ""),
     item(Command::RefreshExplorer, "Refresh explorer", ""),
     item(Command::RestartClaude, "Restart Claude", ""),
+    item(Command::Peek, "Peek background processes", "alt+`"),
     item(Command::Recent, "Recent workspaces", "^R"),
     item(Command::OpenFolder, "Open folder", "^O"),
     item(Command::Clone, "Clone repository", "^G"),

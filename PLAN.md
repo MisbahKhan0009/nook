@@ -473,6 +473,7 @@ music_dir = "D:\\Music"
 idle_minutes = 5
 auto_compact_pct = 80
 notify = true
+bg_wrapper = true       # wrap background Bash in `nook run` (sets NOOK_BG_WRAP=1)
 ascii_fallback = false
 clone_dir = "C:\\Users\\you\\projects"
 weekly_reset = "Mon 06:00"

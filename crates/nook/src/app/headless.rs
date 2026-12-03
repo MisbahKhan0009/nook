@@ -24,6 +24,7 @@ pub enum Screen {
     Palette,
     Shell,
     Agents,
+    Bg,
 }
 
 /// Render `screen` at `cols`x`rows` for the project at `path`.
@@ -41,6 +42,10 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
         app.live.now = fixture_now(&st);
         app.live.git = gitinfo::read(&root);
         app.live.session = Some(st);
+        let bg = dir.join("bg");
+        if bg.is_dir() {
+            app.live.load_bg_dir(&bg);
+        }
     }
     match screen {
         Screen::Workspace => {}
@@ -52,6 +57,7 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
         Screen::Palette => app.palette = Some(Palette::default()),
         Screen::Shell => app.tab = Tab::Shell,
         Screen::Agents => app.tab = Tab::Agents,
+        Screen::Bg => app.tab = Tab::Bg,
     }
     let mut term = Terminal::new(TestBackend::new(cols, rows))?;
     term.draw(|f| {
@@ -107,8 +113,8 @@ mod tests {
         d
     }
 
-    const SCREENS: [Screen; 5] =
-        [Screen::Workspace, Screen::Explorer, Screen::Palette, Screen::Shell, Screen::Agents];
+    const SCREENS: [Screen; 6] =
+        [Screen::Workspace, Screen::Explorer, Screen::Palette, Screen::Shell, Screen::Agents, Screen::Bg];
 
     #[test]
     fn every_screen_renders_at_both_sizes() {
@@ -120,15 +126,18 @@ mod tests {
                 let all = t.join("\n");
                 assert!(t[0].contains("◆ nook"), "{s:?} {cols}: {}", t[0]);
                 assert!(t[0].contains("claude") && t[0].contains("fun"));
-                assert!(t[(rows - 1) as usize].contains("^P palette") || matches!(s, Screen::Palette | Screen::Explorer), "{s:?}");
-                assert!(all.contains("EXPLORER"), "{s:?}");
-                assert_eq!(all.contains("USAGE"), cols >= 150, "{s:?} {cols}");
+                assert!(t[(rows - 1) as usize].contains("^P palette") || matches!(s, Screen::Palette | Screen::Explorer | Screen::Agents | Screen::Bg), "{s:?}");
+                // Agents and bg are full-screen tabs: no explorer or side panel.
+                let panels = !matches!(s, Screen::Agents | Screen::Bg);
+                assert_eq!(all.contains("EXPLORER"), panels, "{s:?}");
+                assert_eq!(all.contains("USAGE"), panels && cols >= 150, "{s:?} {cols}");
                 match s {
                     Screen::Workspace => assert!(all.contains("CLAUDE CODE") && all.contains(" CLAUDE ")),
                     Screen::Explorer => assert!(all.contains("▾ src") && all.contains("↑↓ move")),
                     Screen::Palette => assert!(all.contains("> ") && all.contains("Go to claude")),
                     Screen::Shell => assert!(all.contains("SHELL") && all.contains(" SHELL ")),
-                    Screen::Agents => assert!(all.contains("no agents yet · Phase 3")),
+                    Screen::Agents => assert!(all.contains("AGENTS") && all.contains("no agents yet")),
+                    Screen::Bg => assert!(all.contains("BG") && all.contains("Output appears here")),
                 }
             }
         }

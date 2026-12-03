@@ -32,6 +32,8 @@ pub struct TopBarModel {
     pub tabs: Vec<TabItem>,
     pub active: usize,
     pub stats: Option<Stats>,
+    /// Replaces the system stats when set (the agents and bg tabs show their own totals).
+    pub note: Option<String>,
     pub clock: String,
 }
 
@@ -44,6 +46,9 @@ struct Item {
 
 /// Right-side items. `level` drops groups on narrow bars: 1 no net, 2 no cpu, 3 no ram.
 fn right_items(m: &TopBarModel, level: u8) -> Vec<Item> {
+    if let Some(note) = &m.note {
+        return vec![Item { label: "", value: note.clone(), color: TEXT_2 }];
+    }
     let s = m.stats.as_ref();
     let dash = || "–".to_string();
     let mut v = Vec::new();

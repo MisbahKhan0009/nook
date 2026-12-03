@@ -58,6 +58,14 @@ impl App {
         if press {
             self.focus = Focus::Pane;
         }
+        if self.tab == Tab::Bg {
+            match ev.kind {
+                MouseKind::WheelUp => self.bg_wheel(true),
+                MouseKind::WheelDown => self.bg_wheel(false),
+                _ => {}
+            }
+            return;
+        }
         let content = self.layout.content;
         if !content.contains(pos) || !self.pty_running() {
             return;

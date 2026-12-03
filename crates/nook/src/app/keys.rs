@@ -2,7 +2,7 @@
 //!
 //! Claude Code uses Ctrl+R, Ctrl+O, Ctrl+B and Ctrl+G itself (PLAN section 4 clash rule), so
 //! those are nook's only when no running PTY has focus; the always-nook chords are
-//! Ctrl+P, Ctrl+Q, Alt+1..6, Ctrl+Space / Ctrl+` and Alt+.
+//! Ctrl+P, Ctrl+Q, Alt+1..6, Ctrl+Space / Ctrl+`, Alt+` (peek) and Alt+.
 
 use super::tabs::Tab;
 use crate::input::{InputEvent, Key, Mods};
@@ -48,6 +48,12 @@ pub enum Action {
     /// Shift+PgUp (true) / Shift+PgDn (false).
     PtyPage(bool),
     Explorer(ExplorerKey),
+    /// Toggle the background-process peek overlay (Alt+`).
+    Peek,
+    /// A key for the Agents or Bg tab's own handler.
+    TabKey(Key, Mods),
+    /// Pasted text for a text box on the Agents or Bg tab.
+    TabPaste,
     /// Mouse events are routed by position in the app.
     Mouse,
 }
@@ -57,6 +63,7 @@ pub fn route(ev: &InputEvent, focus: Focus, tab: Tab, pty_running: bool) -> Acti
     match ev {
         InputEvent::Key { key, mods, .. } => route_key(*key, *mods, focus, tab, pty_focused, pty_running),
         InputEvent::Paste { .. } if pty_focused => Action::PtyPaste,
+        InputEvent::Paste { .. } if focus == Focus::Pane && tab.has_keys() => Action::TabPaste,
         InputEvent::Other(_) if pty_focused => Action::ToPty,
         InputEvent::Mouse { .. } => Action::Mouse,
         _ => Action::Ignore,
@@ -81,6 +88,7 @@ fn route_key(key: Key, m: Mods, focus: Focus, tab: Tab, pty_focused: bool, pty_r
         match lower {
             Key::Char(c @ '1'..='6') => return Action::GoTab(Tab::from_index(c as usize - '1' as usize)),
             Key::Char('.') => return Action::ToggleSide,
+            Key::Char('`') => return Action::Peek,
             _ => {}
         }
     }
@@ -117,6 +125,10 @@ fn route_key(key: Key, m: Mods, focus: Focus, tab: Tab, pty_focused: bool, pty_r
             Key::Esc => Action::FocusPane,
             _ => Action::Ignore,
         };
+    }
+    // Agents and Bg have their own keys (Esc included: it may close a text box first).
+    if tab.has_keys() {
+        return Action::TabKey(key, m);
     }
     // Pane focus without a live PTY: ended session, or a tab that arrives later.
     match key {
@@ -161,6 +173,7 @@ mod tests {
             assert_eq!(r(Key::Char(' '), CTRL, f, t, run), Action::ToggleShell);
             assert_eq!(r(Key::Char('`'), CTRL, f, t, run), Action::ToggleShell);
             assert_eq!(r(Key::Char('.'), ALT, f, t, run), Action::ToggleSide);
+            assert_eq!(r(Key::Char('`'), ALT, f, t, run), Action::Peek);
             for (i, c) in "123456".chars().enumerate() {
                 assert_eq!(r(Key::Char(c), ALT, f, t, run), Action::GoTab(Tab::from_index(i)));
             }
@@ -239,7 +252,7 @@ mod tests {
 
     #[test]
     fn esc_and_enter_on_non_pty_and_ended_tabs() {
-        for t in [Tab::Agents, Tab::Bg, Tab::Review, Tab::Fun, Tab::Shell] {
+        for t in [Tab::Review, Tab::Fun, Tab::Shell] {
             assert_eq!(r(Key::Esc, NONE, Focus::Pane, t, false), Action::GoTab(Tab::Claude));
         }
         // Esc on the Claude tab goes to the PTY while it runs, nowhere once ended.
@@ -249,6 +262,25 @@ mod tests {
         assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Claude, false), Action::Restart);
         assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Shell, false), Action::Restart);
         assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Fun, false), Action::Ignore);
+    }
+
+    #[test]
+    fn agents_and_bg_tabs_get_their_own_keys() {
+        for t in [Tab::Agents, Tab::Bg] {
+            for k in [Key::Char('x'), Key::Esc, Key::Tab, Key::Enter, Key::Up, Key::Char('/')] {
+                assert_eq!(r(k, NONE, Focus::Pane, t, false), Action::TabKey(k, NONE), "{k:?} on {t:?}");
+            }
+            assert_eq!(r(Key::BackTab, SHIFT, Focus::Pane, t, false), Action::TabKey(Key::BackTab, SHIFT));
+            // Explorer focus and the always-nook chords still win.
+            assert_eq!(r(Key::Char('x'), NONE, Focus::Explorer, t, false), Action::Ignore);
+            assert_eq!(r(Key::Char('1'), ALT, Focus::Pane, t, false), Action::GoTab(Tab::Claude));
+            assert_eq!(r(Key::Char('b'), CTRL, Focus::Pane, t, false), Action::ToggleExplorer);
+            let paste = InputEvent::Paste { text: "x".into(), raw: vec![] };
+            assert_eq!(route(&paste, Focus::Pane, t, false), Action::TabPaste);
+            assert_eq!(route(&paste, Focus::Explorer, t, false), Action::Ignore);
+        }
+        // Other non-PTY tabs keep ignoring plain keys.
+        assert_eq!(r(Key::Char('x'), NONE, Focus::Pane, Tab::Review, false), Action::Ignore);
     }
 
     #[test]

@@ -1,0 +1,6 @@
+1796325100000	o	Nuxt 3.15 with Nitro
+1796325130000	o	  Local:    http://localhost:3000/
+1796325160000	o	[vite] hmr update /src/components/FundTable.vue
+1796325190000	e	WARN  [Vue warn]: Extraneous non-props attributes (class)
+1796325220000	o	GET /api/funds?deadline=30d  200  41ms
+1796325250000	o	GET /api/funds?deadline=7d   200  38ms

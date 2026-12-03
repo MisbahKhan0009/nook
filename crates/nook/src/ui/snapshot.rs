@@ -101,7 +101,7 @@ fn flush(out: &mut String, style: &Option<RunStyle>, text: &str, cells: u16) {
     if cells == 0 {
         return;
     }
-    // Plain inline span: the row div fixes the height, so backgrounds meet between rows.
+    // Spans are inline-blocks of the full row height (CSS), so backgrounds meet between rows.
     out.push_str(&format!("<span style=\"color:{};background:{}", s.fg, s.bg));
     if s.bold {
         out.push_str(";font-weight:700");
@@ -169,7 +169,8 @@ pub fn buffer_to_html(buf: &Buffer, title: &str) -> String {
          body{{margin:0;background:#0f1218}}\n\
          pre{{margin:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;\
          letter-spacing:0;font-variant-ligatures:none;color:{};background:{}}}\n\
-         .c{{display:inline-block;width:1ch}}\n\
+         pre span{{display:inline-block;height:20px;vertical-align:top}}\n\
+         .c{{width:1ch}}\n\
          </style>\n</head>\n<body>\n<pre style=\"width:{}ch\">{}</pre>\n</body>\n</html>\n",
         hex(TEXT),
         hex(BG_PANE),
