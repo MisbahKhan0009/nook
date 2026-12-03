@@ -3,9 +3,18 @@
 //! Phase 0 contains only spike tooling: capture hook and statusline payloads,
 //! install/uninstall that capture, summarize it, and test an embedded PTY pane.
 
+mod app;
 mod capture;
+mod config;
+mod explorer;
+mod glyphs;
+mod input;
 mod paths;
+mod pty;
 mod spike;
+mod sysstats;
+mod theme;
+mod ui;
 
 use clap::{Parser, Subcommand};
 

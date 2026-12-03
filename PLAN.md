@@ -256,6 +256,15 @@ Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
 - Note: Windows build needed no fixes. `spike pty` needed one: answer ConPTY's `CSI 6n` cursor query, or the pane stays blank. `spike report` got `--session <id>` so other Claude sessions running during the capture stay out. Checklist: 6 pass, paste partial, scrollback and Bengali/emoji fail (input, scroll and width issues, not colors); follow-ups listed in `docs/phase0-findings.md`. Todo tool: none in Claude Code 2.1.325. RAM 1.2 to 9.9 MB.
 
 ### Phase 1: Shell of the app
+
+Refined plan (2026-12-04):
+- **Input** (`src/input/`): nook reads the terminal itself instead of crossterm events. Windows: console input in VT mode (`ENABLE_VIRTUAL_TERMINAL_INPUT`), `ReadConsoleInputW` key chars (surrogate pairs joined) plus resize records; other OS: raw stdin. A VT input parser turns bytes into `InputEvent`s (key, paste, mouse, resize, focus), each carrying the exact raw bytes, so the focused PTY gets what Windows Terminal sent (fixes paste and emoji from Phase 0). nook enables bracketed paste, SGR mouse and focus events on its own terminal.
+- **PTY pane** (`src/pty/`): one reusable pane for Claude and the shell tab. Answers terminal queries (`CSI 6n`, DA1, XTVERSION, OSC 10/11 colors), resize, exit state, title. Scrolling: on the alternate screen (Claude) the wheel and Shift+PgUp/PgDn go to the program (SGR mouse wheel when it asked for mouse, else PgUp/PgDn); on the main screen nook's own scrollback.
+- **Chords** (documented clash, PLAN 4): Claude Code uses Ctrl+R, Ctrl+O, Ctrl+B, Ctrl+G. While a PTY has focus those keys go to it; nook's versions work on every other focus and from the palette. Always nook's: Ctrl+P palette, Ctrl+Q quit, Alt+1..6 tabs, Ctrl+` / Ctrl+Space shell. Ctrl+. can't be sent by a VT terminal: side panel toggles from the palette and Alt+.
+- **Layout**: top bar, explorer (34 cols), center tab, side panel (40 cols, Phase 2 fills it, `–` until then), bottom bar with mode badge. 1-cell borders are drawn as `│` in `LINE`; section headers as `LINE` rows. Works from 120×34; side panel hides below 150 cols, explorer below 100.
+- **Explorer**: lazy tree, dirs first, `.git` hidden, git markers from `git status --porcelain=v2`, selected row `▌` accent on `LINE`, Enter opens in `$EDITOR`, else `code`, else `notepad`.
+- **Dev tools** (hidden): `nook dev snapshot` renders any screen at any size to HTML (exact cell colors) for comparison with `design/` in a browser; `nook dev glyphs` prints every glyph for the font check. `ascii_fallback` in `~/.nook/config.toml`.
+
 - [ ] Phase 0 follow-ups for the PTY pane (`docs/phase0-findings.md`, "Phase 1 follow-ups"): raw VT input passthrough (paste, emoji), scroll via Claude's own scrolling (mouse wheel, PgUp/PgDn), answer terminal queries, Unicode-width fixture test.
 - [ ] Theme constants, layout grid, top bar, bottom bar, mode badges.
 - [ ] Claude tab with embedded PTY, input forwarding, resize, scrollback (mouse wheel + `Shift+PgUp/PgDn`).
