@@ -8,7 +8,10 @@ These `.dc.html` files are design markup, not app code. They need the canvas run
 | File | Screen |
 |---|---|
 | `Main.dc.html` | Workspace: explorer, Claude pane, side panel (usage, limits, todos, git, connections) |
-| `Launcher.dc.html` | Launcher: recent workspaces, open folder, clone |
+| `Launcher.dc.html` | Launcher: recent workspaces, open folder, your GitHub repos |
+| `Repos.dc.html` | Clone from connected GitHub accounts, or create a new repo |
+| `Setup.dc.html` | Install wizard (GitHub accounts step shown) |
+| `ContextMenu.dc.html` | Windows Explorer "Open with nook" |
 | `Agents.dc.html` | Agents: graph, timeline, selected agent log |
 | `Background.dc.html` | Background processes Claude started, live output |
 | `Review.dc.html` | Diff review and commit |

@@ -25,7 +25,10 @@ Design reference: the 10 screens in `design/` (exported from the Claude design c
 | Screen | Design file | Summary |
 |---|---|---|
 | Workspace | `Main.dc.html` | File tree, Claude Code pane, side panel (usage, limits, todos, git, connections), top bar stats, bottom key bar |
-| Launcher | `Launcher.dc.html` | Recent workspaces, open folder, clone repo |
+| Launcher | `Launcher.dc.html` | Recent workspaces, open folder, your GitHub repos |
+| Repos | `Repos.dc.html` | Pick a repo from any connected GitHub account to clone and open, or create a new repo, all inside nook |
+| Setup | `Setup.dc.html` | First-run install wizard: Claude Code check, GitHub accounts, shell and prompt, Explorer menu |
+| Explorer menu | `ContextMenu.dc.html` | "Open with nook" on folders in Windows Explorer |
 | Agents | `Agents.dc.html` | Agent graph, per-agent timeline, selected agent task + live log, message an agent |
 | Background | `Background.dc.html` | Every background command Claude runs, live output, follow, attach, send to Claude, copy, kill |
 | Review | `Review.dc.html` | File-by-file diff review, approve, revert hunk, notes to Claude, commit (authored by user) |
@@ -149,7 +152,8 @@ Global keys:
 | `Ctrl+P` | Command palette (all actions, including `time`, `setup`, `theme`) |
 | `Ctrl+R` | Launcher / recent workspaces |
 | `Ctrl+O` | Open folder |
-| `Ctrl+G` | Clone repository |
+| `Ctrl+G` | Your GitHub repos (clone and open) |
+| `Ctrl+N` (in launcher/repos) | New repository |
 | `Ctrl+B` | Toggle explorer |
 | `` Ctrl+` `` | Peek background processes from any tab |
 | `Alt+1..6` | Switch tab |
@@ -277,7 +281,8 @@ Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
 - [ ] Notifications: toast on `Stop` (finished) and `Notification` (needs approval / waiting), include project name and one line; click focuses Windows Terminal (best effort). Toggle in bottom bar / config.
 
 ### Phase 5: Launcher, recent, time tracking
-- [ ] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser, clone (`gh repo clone` if `gh` signed in, else `git clone`), then open.
+- [ ] Launcher screen, filter input, recent list (`~/.nook/recent.json`, number keys 1-9, `Del` forgets), open folder browser.
+- [ ] Repos screen (8.9): owners from all connected accounts, repo list with search, local-clone markers, clone and open, create new repo and open. No URL typing, no folder dialogs.
 - [ ] Time tracking (8.7) + Time screen (day/week/month, stacked day bars, project share bars, today timeline, 4-week heatmap, month summary, CSV export).
 
 ### Phase 6: Fun tab
@@ -286,7 +291,9 @@ Part B, run on Misbah's Windows PC (see `docs/phase0-run.md`):
 - [ ] Game list with save state text (`◐ move 22`, `best 41.2k`), game info panel (started, played time, record), new game (`n`, replaces save), bot level (`d`).
 - [ ] Music: media session now playing + controls; local folder player (`m` toggles source, folder set in config); optional visualizer.
 
-### Phase 7: PowerShell + packaging
+### Phase 7: Setup wizard, Explorer menu, PowerShell, packaging
+- [ ] Setup wizard (8.10) shown on first run and by `nook setup`, steps: welcome, Claude Code, GitHub accounts, shell and prompt, Explorer menu, done.
+- [ ] Explorer "Open with nook" (8.11).
 - [ ] `assets/starship.toml` matching `Prompt.dc.html`: two-line prompt, `╭─ ◆ <folder> <dir> ⎇ <branch> ↑n ●n` right side runtime, duration, clock, `╰─❯` green, red after failure.
 - [ ] `nook setup` installs Starship (via `winget install Starship.Starship` if missing, ask first), adds init line to `$PROFILE` (backup first), installs Windows Terminal scheme + JetBrains Mono check, adds `nook` to PATH.
 - [ ] `nook uninstall` reverses all of it.
@@ -363,6 +370,35 @@ Bot levels: easy / normal / hard, mostly by search depth or added randomness.
 - Visualizer: only for local playback by default. Optional WASAPI loopback for any audio, off by default, note its CPU cost.
 - Bottom bar shows `♪ <title>` when something plays.
 
+### 8.9 GitHub accounts and repos
+- Auth goes through the GitHub CLI (`gh`), which already supports several accounts, device login and stores tokens in Windows Credential Manager. nook never stores tokens itself.
+- Setup installs `gh` if missing (`winget install GitHub.cli`, ask first) and runs `gh auth login --hostname github.com --git-protocol https --web --scopes repo,read:org,workflow` inside a PTY. nook reads the one-time code from gh's output, shows it large, copies it on `c`, opens the browser, and waits.
+- "Add another account" runs the same login again. Accounts: `gh auth status --json hosts` (fall back to parsing text on older gh). Per-account calls use `GH_TOKEN` from `gh auth token --user <login>` for that one process only, so the active gh account doesn't flip.
+- Owners list = each account login + its orgs (`gh api user/orgs`). Repos: `gh repo list <owner> --limit 1000 --json name,description,primaryLanguage,visibility,updatedAt,defaultBranchRef,url`. Cache to `~/.nook/repos-cache.json`, refresh in the background when the screen opens and on `r`.
+- Local markers: a repo counts as on this PC if a recent workspace or a folder in the clone directory has a matching `origin` remote. Enter on such a repo opens it instead of cloning.
+- Clone: `gh repo clone <owner>/<name> <clone_dir>\<name>` with live progress in a status line, then open the workspace and start Claude Code.
+- Create: form with owner, name (validated), description, private/public, README, .gitignore template, license. `gh repo create <owner>/<name> --private|--public --description … --add-readme --gitignore <t> --license <l> --clone` into the clone directory, then open. Errors from gh are shown inline, never as a modal.
+- Clone directory is chosen in setup (default `%USERPROFILE%\projects`) and stored in config as `clone_dir`.
+
+### 8.10 Setup wizard
+- Full-screen TUI, design `Setup.dc.html`: block-letter `nook` wordmark in accent, step rail with ✓ ● ○, one card per step, `enter` continue, `s` skip, `esc` back. Every step can be redone later with `nook setup <step>`.
+- Steps:
+  1. Welcome: what nook will change on this PC (list), nothing happens without confirmation.
+  2. Claude Code: check `claude` is on PATH and signed in (`claude --version`); offer the install command if missing. Install the hooks and statusLine (the real ones, not the spike's), with backup.
+  3. GitHub accounts: 8.9.
+  4. Shell and prompt: Starship + PowerShell profile + Windows Terminal scheme + font check, each a checkbox (Phase 7 items below).
+  5. Explorer menu: 8.11, checkbox.
+  6. Done: summary of what changed, `nook uninstall` reminder, `enter` opens the launcher.
+- Every change is recorded in `~/.nook/installed.json` so `nook uninstall` can reverse exactly what was done.
+
+### 8.11 Explorer "Open with nook"
+- v1 (no admin rights): registry keys under `HKCU\Software\Classes`:
+  - `Directory\shell\nook` (right-click a folder) and `Directory\Background\shell\nook` (right-click empty space inside a folder).
+  - Value `(Default)` = `Open with nook`, `Icon` = path to `nook.exe` (embed a small ◆ icon resource with `winres` or `embed-resource`).
+  - `command\(Default)` = `wt.exe -d "%V" "<path to nook.exe>" .` (falls back to `pwsh -NoExit -Command nook .` when Windows Terminal is missing).
+- On Windows 11 these classic entries appear under "Show more options". Getting the item into the compact top menu (as in the design) needs a packaged COM `IExplorerCommand` handler registered through a sparse MSIX package with a signing certificate. That is v2: do it after v1 works, as a separate optional step in setup, and document the certificate step clearly.
+- Uninstall removes the keys.
+
 ---
 
 ## 9. RAM and performance budget
@@ -393,6 +429,7 @@ idle_minutes = 5
 auto_compact_pct = 80
 notify = true
 ascii_fallback = false
+clone_dir = "C:\\Users\\you\\projects"
 weekly_reset = "Mon 06:00"
 
 [limits]            # only used when Claude Code does not report limits
@@ -433,3 +470,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-03 | Plan | Designs approved, plan written |
 | 2026-12-03 | 0 | Phase 0 refined: part A (tools) in cloud, part B (capture) on Windows |
 | 2026-12-03 | 0 | Part A done: capture hooks, statusline, install/uninstall, report, PTY spike. Run guide in docs/phase0-run.md |
+| 2026-12-03 | Plan | Added GitHub account repo picker + create repo, setup wizard, Explorer "Open with nook" (designs + 8.9 to 8.11) |

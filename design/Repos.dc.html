@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook clone or create</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1218}
+a{color:#7ab86b}a:hover{color:#9bd08c}
+.h{font-size:11px;letter-spacing:.12em;color:#858d9a;text-transform:uppercase}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#14181f;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:#d3d8df;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:32px;display:flex;align-items:center;gap:20px;padding:0 14px;border-bottom:1px solid #262d38;flex-shrink:0">
+<span style="color:#7ab86b;font-weight:700">◆ nook</span>
+<span style="color:#858d9a">clone or create</span>
+<span style="flex:1"></span>
+<span style="color:#858d9a">github · 2 accounts</span>
+<span style="color:#858d9a">20:58</span>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="width:260px;flex-shrink:0;background:#1a1f29;border-right:1px solid #262d38;display:flex;flex-direction:column">
+<div style="padding:6px 16px;border-bottom:1px solid #262d38"><span class="h">Owners</span></div>
+<div style="padding:6px 0">
+<div style="display:flex;justify-content:space-between;padding:6px 16px 6px 13px;background:#262d38;border-left:3px solid #7ab86b"><span>MisbahKhan0009</span><span style="color:#bbc1cb">64</span></div>
+<div style="display:flex;justify-content:space-between;padding:6px 16px"><span style="color:#bbc1cb">  BigMatrixLab</span><span style="color:#858d9a">18</span></div>
+<div style="display:flex;justify-content:space-between;padding:6px 16px"><span style="color:#bbc1cb">work-account</span><span style="color:#858d9a">9</span></div>
+</div>
+<span style="flex:1"></span>
+<div style="padding:10px 16px;border-top:1px solid #262d38;font-size:12px;color:#858d9a"><span style="color:#d3d8df">a</span> add account · <span style="color:#d3d8df">r</span> refresh</div>
+</div>
+
+<div style="flex:1;min-width:0;background:#1a1f29;display:flex;flex-direction:column">
+<div style="margin:16px 18px 10px;border:1px solid #323944;background:#14181f;padding:10px 14px;display:flex;gap:10px"><span style="color:#7ab86b">›</span><span style="color:#858d9a">search your repos</span><span style="flex:1"></span><span style="color:#858d9a">64 · recently updated first</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 80px 110px;column-gap:14px;padding:4px 30px 6px;font-size:11px;letter-spacing:.12em;color:#858d9a"><span>REPOSITORY</span><span>LANG</span><span>VISIBILITY</span><span style="text-align:right">UPDATED</span></div>
+<sc-for list="{{repos}}" as="r" hint-placeholder-count="10">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 80px 110px;column-gap:14px;padding:7px 30px 7px 27px;border-left:3px solid {{r.edge}};background:{{r.bg}}">
+<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:{{r.nc}}">{{r.name}}</span>  <span style="color:{{r.dc}}">{{r.desc}}</span></span>
+<span style="color:{{r.dc}}">{{r.lang}}</span>
+<span style="color:{{r.vc}}">{{r.vis}}</span>
+<span style="color:{{r.dc}};text-align:right">{{r.upd}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="width:380px;flex-shrink:0;background:#1a1f29;border-left:1px solid #262d38;display:flex;flex-direction:column">
+<div style="padding:6px 16px;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h">Selected</span><span style="color:#7ab86b">enter</span></div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+<div style="font-weight:500">MisbahKhan0009/Fund-Hub</div>
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr);row-gap:2px">
+<span style="color:#858d9a">branch</span><span>main</span>
+<span style="color:#858d9a">clone to</span><span>D:\projects\Fund-Hub</span>
+<span style="color:#858d9a">status</span><span style="color:#7ab86b">not cloned yet</span>
+</div>
+<div style="background:#7ab86b;color:#14181f;padding:6px 12px;font-weight:700;margin-top:6px">enter  clone and open in nook</div>
+</div>
+
+<div style="padding:6px 16px;border-top:1px solid #262d38;border-bottom:1px solid #262d38;display:flex;justify-content:space-between"><span class="h" style="color:#d3d8df">New repository</span><span style="color:#858d9a">^N</span></div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr);row-gap:8px;align-items:center">
+<span style="color:#858d9a">owner</span><span style="border:1px solid #323944;padding:3px 10px">MisbahKhan0009 ▾</span>
+<span style="color:#858d9a">name</span><span style="border:1px solid #7ab86b;padding:3px 10px">nook-themes<span style="color:#7ab86b">▌</span></span>
+<span style="color:#858d9a">about</span><span style="border:1px solid #323944;padding:3px 10px;color:#858d9a">optional description</span>
+<span style="color:#858d9a">visibility</span><span><span style="color:#7ab86b">●</span> private   <span style="color:#858d9a">○</span> public</span>
+<span style="color:#858d9a">start with</span><span><span style="color:#7ab86b">✓</span> README  <span style="color:#7ab86b">✓</span> .gitignore: Rust</span>
+<span style="color:#858d9a">license</span><span style="color:#bbc1cb">none ▾</span>
+</div>
+<div style="border:1px solid #323944;padding:6px 12px;color:#d3d8df"><span style="color:#7ab86b">^enter</span>  create, clone and open</div>
+<div style="font-size:12px;color:#858d9a">Creates it on GitHub, clones to D:\projects\nook-themes and starts Claude Code there.</div>
+</div>
+</div>
+</div>
+
+<div style="height:26px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 14px;background:#14181f;border-top:1px solid #262d38;font-size:12px;color:#858d9a">
+<span style="background:#7ab86b;color:#14181f;padding:0 8px;font-weight:700">REPOS</span>
+<span><span style="color:#d3d8df">↑↓</span> pick</span>
+<span><span style="color:#d3d8df">tab</span> owner</span>
+<span><span style="color:#d3d8df">enter</span> clone &amp; open</span>
+<span><span style="color:#d3d8df">^N</span> new repo</span>
+<span><span style="color:#d3d8df">esc</span> back</span>
+<span style="flex:1"></span>
+<span>✓ = already on this PC, enter opens it</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const row = (name, desc, lang, vis, upd, sel, local) => ({
+  name: (local ? '✓ ' : '') + name, desc, lang, vis, upd,
+  edge: sel ? '#7ab86b' : 'transparent', bg: sel ? '#262d38' : 'transparent',
+  nc: sel ? '#d3d8df' : '#d3d8df', dc: sel ? '#bbc1cb' : '#858d9a', vc: vis === 'private' ? (sel ? '#d4a35a' : '#d4a35a') : (sel ? '#bbc1cb' : '#858d9a')
+});
+return {
+  repos: [
+    row('Fund-Hub', 'funding tracker', 'Vue', 'private', '2 days ago', true, false),
+    row('fund-hub-scraper', 'grant site scrapers', 'Python', 'private', 'Nov 20', false, false),
+    row('nook', 'terminal workspace for Claude Code', 'Rust', 'public', 'just now', false, true),
+    row('akkhor', 'ebook engine', 'Rust', 'private', 'yesterday', false, true),
+    row('Relayless', 'direct file transfer', 'Rust', 'private', 'Nov 30', false, true),
+    row('Video-Downloader', 'desktop + android downloader', 'TypeScript', 'private', 'Nov 13', false, false),
+    row('portfolio-website', 'personal site', 'Vue', 'public', 'Nov 8', false, true),
+    row('launcher', 'android launcher', 'Dart', 'private', 'Oct 26', false, false),
+    row('medkeys', 'research code', 'Python', 'private', 'today', false, false)
+  ]
+};
+}
+}
+</script>
+</body>
+</html>
