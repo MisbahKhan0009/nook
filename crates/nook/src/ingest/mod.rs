@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+pub mod agents;
 pub mod burn;
 pub mod events;
 pub mod pace;
@@ -63,6 +64,37 @@ mod tests {
         // the fixture ends with a compact boundary, so the context estimate was reset
         assert_eq!(st.split, None);
         assert_eq!(st.todos, None, "this Claude Code build has no TodoWrite");
+    }
+
+    #[test]
+    fn fixtures_yield_linked_finished_agents() {
+        use super::agents::{AgentStatus, ToolCat};
+        let st = from_fixture_dir(&fixtures());
+        let ag = &st.agents;
+        assert_eq!(ag.agents.len(), 2, "{:?}", ag.agents.iter().map(|a| (&a.key, &a.id)).collect::<Vec<_>>());
+        // the Agent call (tool_use_id-7) is linked to agent_id-1 by its meta file
+        let a = ag.agents.iter().find(|a| a.key == "tool_use_id-7").expect("the Agent call");
+        assert_eq!(a.id.as_deref(), Some("agent_id-1"));
+        assert_eq!((a.agent_type.as_str(), a.model.as_deref()), ("general-purpose", Some("haiku")));
+        assert!(a.background, "meta requestShape is background");
+        assert!(a.tool_calls > 0 && !a.log.is_empty() && !a.spans.is_empty());
+        assert!(a.spans.iter().any(|s| s.cat == ToolCat::Shell));
+        assert!(a.tokens > 0, "tokens come from agent-agent_id-1.jsonl");
+        // the second agent is only known from its own tool calls and meta file
+        let b = ag.agents.iter().find(|a| a.id.as_deref() == Some("agent_id-2")).expect("agent_id-2");
+        assert!(b.tool_calls > 0 && b.tokens > 0);
+        assert!(!b.name.is_empty());
+        for a in &ag.agents {
+            assert_eq!(a.status, AgentStatus::Done, "{}", a.key);
+            assert!(a.ended_ms.is_some() && a.started_ms.is_some());
+            assert!(a.spans.iter().all(|s| s.end_ms.is_some()), "no open spans left");
+        }
+        assert_eq!(ag.running(), 0);
+        assert!(ag.tokens() > 0 && ag.first_start().is_some());
+        // main lane: its own calls only (Read, Write, Edit, Bash x2, TaskStop, Agent)
+        assert_eq!(ag.main.tool_calls, 7);
+        assert_eq!(ag.main.status, AgentStatus::Done);
+        assert_eq!(a.tool_calls + b.tool_calls, 3, "agent_id-1 x2 and agent_id-2 x1 in the fixtures");
     }
 
     #[test]

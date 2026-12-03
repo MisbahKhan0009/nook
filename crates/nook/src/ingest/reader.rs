@@ -9,6 +9,7 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::Value;
 
+use super::agents::watch::{SubWatch, load_dir};
 use super::events::apply_event;
 use super::state::{SessionState, apply_status};
 use super::store::{EVENTS_FILE, STATUSLINE_LOG, STATUS_FILE};
@@ -18,20 +19,20 @@ pub const POLL: Duration = Duration::from_millis(500);
 
 /// Reads complete lines appended to one file, from a stored offset.
 #[derive(Debug)]
-struct Tail {
-    path: PathBuf,
+pub(crate) struct Tail {
+    pub(crate) path: PathBuf,
     offset: u64,
     /// Bytes of a last line that has no newline yet.
     pending: Vec<u8>,
 }
 
 impl Tail {
-    fn new(path: PathBuf) -> Self {
+    pub(crate) fn new(path: PathBuf) -> Self {
         Tail { path, offset: 0, pending: Vec::new() }
     }
 
     /// New complete lines, and whether the file shrank (the caller must replay from 0).
-    fn read_new(&mut self) -> (Vec<String>, bool) {
+    pub(crate) fn read_new(&mut self) -> (Vec<String>, bool) {
         let Ok(len) = fs::metadata(&self.path).map(|m| m.len()) else { return (Vec::new(), false) };
         let mut truncated = false;
         if len < self.offset {
@@ -81,13 +82,14 @@ pub struct Poller {
     events: Tail,
     transcript: Option<Tail>,
     status_stamp: Option<(u64, SystemTime)>,
+    subs: SubWatch,
     pub state: SessionState,
 }
 
 impl Poller {
     pub fn new(dir: PathBuf) -> Self {
         let events = Tail::new(dir.join(EVENTS_FILE));
-        Poller { dir, events, transcript: None, status_stamp: None, state: SessionState::default() }
+        Poller { dir, events, transcript: None, status_stamp: None, subs: SubWatch::default(), state: SessionState::default() }
     }
 
     fn reset(&mut self) {
@@ -146,6 +148,7 @@ impl Poller {
                 apply_transcript_line(&mut self.state, &v);
             }
         }
+        self.subs.poll(&mut self.state);
         true
     }
 }
@@ -171,6 +174,7 @@ pub fn spawn(session_dir: PathBuf, mut on_update: impl FnMut(Option<SessionState
 /// Every `<Event>.jsonl` is a stream of `{"ts","event","payload"}` lines,
 /// `statusline.jsonl` holds statusLine objects (bare or wrapped as `{"ts","payload"}`),
 /// `transcript.jsonl` is a transcript. All lines are merged by timestamp.
+/// A `subagents/` folder (meta files and agent transcripts) is loaded last.
 pub fn from_fixture_dir(dir: &Path) -> SessionState {
     enum Item {
         Status(Value),
@@ -212,6 +216,7 @@ pub fn from_fixture_dir(dir: &Path) -> SessionState {
             Item::Transcript(v) => apply_transcript_line(&mut st, v),
         }
     }
+    load_dir(&mut st, &dir.join("subagents"));
     st
 }
 
@@ -268,6 +273,52 @@ mod tests {
         assert!(p.poll());
         assert_eq!(p.state.prompts[0].tokens, 3);
         assert_eq!(p.state.burn.len(), 1);
+    }
+
+    #[test]
+    fn poller_links_and_tails_subagent_files() {
+        use crate::ingest::agents::AgentStatus;
+        let d = tempfile::tempdir().unwrap();
+        let tpath = d.path().join("t.jsonl");
+        let subs = d.path().join("s1").join("subagents");
+        fs::create_dir_all(&subs).unwrap();
+        let mut p = Poller::new(d.path().to_path_buf());
+        let hook = |tool: &str, id: &str, extra: Value| {
+            let mut pl = json!({"session_id": "s1", "transcript_path": tpath, "tool_name": tool, "tool_use_id": id,
+                "tool_input": {"description": "scan", "subagent_type": "Explore", "prompt": "p"}});
+            pl.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            pl
+        };
+        // no Agent yet: the folder is not even looked at
+        fs::write(subs.join("agent-a1.meta.json"), r#"{"toolUseId":"tu1","finished":false}"#).unwrap();
+        append_event(d.path(), "PreToolUse", &hook("Read", "r1", json!({}))).unwrap();
+        p.poll();
+        assert!(p.state.agents.agents.is_empty());
+        append_event(d.path(), "PreToolUse", &hook("Agent", "tu1", json!({}))).unwrap();
+        p.poll();
+        let a = &p.state.agents.agents[0];
+        assert_eq!((a.id.as_deref(), a.status), (Some("a1"), AgentStatus::Running));
+        // new bytes in the agent transcript add tokens once; a half line waits
+        let line = |id: &str| format!("{}
+", json!({"type": "assistant", "timestamp": "2026-12-03T19:14:10Z",
+            "message": {"id": id, "model": "claude-haiku-5-5", "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "output_tokens": 3}}}));
+        let log = subs.join("agent-a1.jsonl");
+        let mut f = fs::OpenOptions::new().create(true).append(true).open(&log).unwrap();
+        write!(f, "{}{}", line("m1"), line("m1")).unwrap();
+        let half = line("m2");
+        write!(f, "{}", &half[..20]).unwrap();
+        assert!(p.poll());
+        assert_eq!(p.state.agents.agents[0].tokens, 6);
+        assert_eq!(p.state.agents.agents[0].model.as_deref(), Some("haiku 5.5"));
+        write!(f, "{}", &half[20..]).unwrap();
+        assert!(p.poll());
+        assert_eq!(p.state.agents.tokens(), 12);
+        assert!(!p.poll(), "nothing new");
+        // a changed meta file finishes it
+        fs::write(subs.join("agent-a1.meta.json"), r#"{"toolUseId":"tu1","finished":true,"x":1}"#).unwrap();
+        assert!(p.poll());
+        assert_eq!(p.state.agents.agents[0].status, AgentStatus::Done);
+        assert_eq!(p.state.agents.running(), 0);
     }
 
     #[test]

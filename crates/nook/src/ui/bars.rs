@@ -16,6 +16,8 @@ pub enum BadgeKind {
     Running,
     /// Needs review, amber.
     Review,
+    /// Something failed, red (a failed background process).
+    Failed,
 }
 
 #[derive(Clone, Debug)]
@@ -115,6 +117,7 @@ pub fn top_bar(buf: &mut Buffer, area: Rect, m: &TopBarModel) -> Vec<(Rect, usiz
             let c = match kind {
                 BadgeKind::Running => ACCENT,
                 BadgeKind::Review => WARN,
+                BadgeKind::Failed => DANGER,
             };
             x = put(buf, x, y, " ", base, right);
             x = put(buf, x, y, &format!("{}{n}", g(Glyph::Dot)), base.fg(c), right);

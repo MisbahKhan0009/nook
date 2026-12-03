@@ -2,10 +2,14 @@
 //! so each one can be tested and snapshotted without a terminal.
 #![allow(dead_code)]
 
+pub mod agents;
 pub mod bars;
+pub mod bg;
+pub mod boxes;
 pub mod chip;
 pub mod draw;
 pub mod fmt;
+pub mod glyph_ext;
 pub mod gitinfo;
 pub mod headers;
 pub mod mcp;
@@ -27,3 +31,12 @@ pub use side_panel::{
 };
 #[allow(unused_imports)]
 pub use snapshot::buffer_to_html;
+
+#[cfg(test)]
+/// The ASCII switch in `glyphs` is process-global: tests that render hold this lock.
+pub static ASCII_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[allow(unused_imports)]
+pub use agents::{AgentsView, CardStatus, CardView, DetailView, LaneRole, LaneView, LogView, MainView, Progress, SegKind, agents_hints, agents_screen};
+#[allow(unused_imports)]
+pub use bg::{BgView, OutputView, ProcState, ProcView, bg_hints, bg_screen, peek_overlay};

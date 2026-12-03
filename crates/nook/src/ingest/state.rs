@@ -6,6 +6,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+use super::agents::AgentsState;
+
 /// Prompts kept in `SessionState::prompts`.
 pub const MAX_PROMPTS: usize = 200;
 /// Burn points are bounded to the last 7 days and this many entries.
@@ -94,6 +96,7 @@ pub struct SessionState {
     pub needs_approval: bool,
     pub last_stop_ms: Option<i64>,
     pub edits_seen: u64,
+    pub agents: AgentsState,
     pub aux: Aux,
 }
 

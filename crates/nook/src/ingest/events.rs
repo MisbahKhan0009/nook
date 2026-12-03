@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+use super::agents;
 use super::state::{MAX_PROMPTS, PromptCost, SessionState, Todo};
 
 const EDIT_TOOLS: &[&str] = &["Edit", "Write", "MultiEdit", "NotebookEdit"];
@@ -39,6 +40,7 @@ pub fn apply_event(st: &mut SessionState, event: &str, payload: &Value, ts_ms: i
     if let Some(p) = str_of(payload, "transcript_path") {
         st.transcript_path = Some(PathBuf::from(p));
     }
+    agents::on_event(&mut st.agents, event, payload, ts_ms);
     match event {
         "UserPromptSubmit" => {
             close_prompt(st, None); // a Stop we never saw
@@ -67,7 +69,8 @@ pub fn apply_event(st: &mut SessionState, event: &str, payload: &Value, ts_ms: i
             let tool = str_of(payload, "tool_name").unwrap_or("");
             if EDIT_TOOLS.contains(&tool) {
                 st.edits_seen += 1;
-            } else if tool == "TodoWrite" {
+            } else if tool == "TodoWrite" && str_of(payload, "agent_id").is_none() {
+                // An agent's own todo list lives on its card (`agents`), not here.
                 if let Some(list) = payload.pointer("/tool_input/todos").and_then(Value::as_array) {
                     st.todos = Some(todos(list));
                 }
@@ -80,7 +83,7 @@ pub fn apply_event(st: &mut SessionState, event: &str, payload: &Value, ts_ms: i
     }
 }
 
-fn todos(list: &[Value]) -> Vec<Todo> {
+pub(crate) fn todos(list: &[Value]) -> Vec<Todo> {
     list.iter()
         .filter_map(|t| {
             let content = str_of(t, "content").or_else(|| str_of(t, "subject"))?;

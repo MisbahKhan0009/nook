@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
@@ -9,7 +7,7 @@ use crate::theme::*;
 use crate::ui::draw::width;
 
 /// The ASCII switch is process-global: tests that render hold this lock.
-static LOCK: Mutex<()> = Mutex::new(());
+use crate::ui::ASCII_LOCK as LOCK;
 
 fn full() -> SidePanelModel {
     let f = |s: char, p: &str, a, r| GitFileView { status: s, path: p.into(), added: a, removed: r };

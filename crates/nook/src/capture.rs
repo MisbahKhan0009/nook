@@ -8,11 +8,17 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use crate::bg::store::valid_id;
+
 use crate::ingest::store;
 use crate::paths;
 
 /// Marker command used to test whether a PreToolUse hook can rewrite tool input.
 pub const REWRITE_MARKER: &str = "NOOK_REWRITE_TEST";
+
+/// Added as `permissionDecision` on a bg rewrite when Some. None keeps the user's permission
+/// prompt: Claude Code shows (and rules match) the rewritten command.
+pub const REWRITE_DECISION: Option<&str> = None;
 
 /// How long the user's own statusLine command may run before we give up on it.
 const CHAIN_TIMEOUT: Duration = Duration::from_secs(1);
@@ -44,7 +50,42 @@ pub fn hook(event: &str) {
         && let Some(out) = rewrite_test_output(&payload)
     {
         println!("{out}");
+    } else if event == "PreToolUse"
+        && std::env::var("NOOK_BG_WRAP").is_ok_and(|v| v == "1")
+        && let Some(pane) = paths::pane_id_from_env()
+        && let Some(out) = bg_rewrite_output(&payload, &pane, &paths::self_command())
+    {
+        println!("{out}");
     }
+}
+
+/// POSIX single-quote `s`: wrap in `'` and turn each inner `'` into `'\''`.
+pub fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+/// For a `Bash` call with `run_in_background: true` that is not already wrapped, hook output
+/// that swaps the command for `<nook> run --pane <id> --by <who> -- '<original>'`.
+pub fn bg_rewrite_output(payload: &Value, pane_id: &str, self_cmd: &str) -> Option<Value> {
+    if payload.get("tool_name")?.as_str()? != "Bash" {
+        return None;
+    }
+    let input = payload.get("tool_input")?;
+    if input.get("run_in_background")?.as_bool()? != true {
+        return None;
+    }
+    let cmd = input.get("command")?.as_str()?;
+    if cmd.contains(" run --pane ") && cmd.trim_start().starts_with(self_cmd) {
+        return None;
+    }
+    let by = payload.get("agent_id").and_then(Value::as_str).filter(|a| valid_id(a)).unwrap_or("main");
+    let mut updated = input.clone();
+    updated["command"] = json!(format!("{self_cmd} run --pane {pane_id} --by {by} -- {}", shell_quote(cmd)));
+    let mut specific = json!({ "hookEventName": "PreToolUse", "updatedInput": updated });
+    if let Some(d) = REWRITE_DECISION {
+        specific["permissionDecision"] = json!(d);
+    }
+    Some(json!({ "hookSpecificOutput": specific }))
 }
 
 /// If the payload is a Bash call containing the marker, return hook output that
@@ -161,6 +202,57 @@ mod tests {
         assert!(rewrite_test_output(&normal).is_none());
         let other = json!({"tool_name":"Read","tool_input":{"command":"NOOK_REWRITE_TEST"}});
         assert!(rewrite_test_output(&other).is_none());
+    }
+
+    fn bg_payload(cmd: &str) -> Value {
+        json!({"tool_name":"Bash","agent_id":"a1b2","tool_input":{"command":cmd,"description":"d","run_in_background":true}})
+    }
+
+    #[test]
+    fn bg_rewrite_wraps_background_bash_only() {
+        let out = bg_rewrite_output(&bg_payload("npm run dev"), "p1", "\"C:/n/nook.exe\"").unwrap();
+        let h = &out["hookSpecificOutput"];
+        assert_eq!(h["hookEventName"], "PreToolUse");
+        assert!(h.get("permissionDecision").is_none());
+        assert_eq!(h["updatedInput"]["command"], "\"C:/n/nook.exe\" run --pane p1 --by a1b2 -- 'npm run dev'");
+        assert_eq!(h["updatedInput"]["description"], "d");
+        assert_eq!(h["updatedInput"]["run_in_background"], true);
+        // no agent id means main
+        let mut p = bg_payload("x");
+        p.as_object_mut().unwrap().remove("agent_id");
+        assert!(bg_rewrite_output(&p, "p1", "nook").unwrap().to_string().contains("--by main"));
+        // foreground, other tools and already-wrapped commands are left alone
+        let mut fg = bg_payload("x");
+        fg["tool_input"]["run_in_background"] = json!(false);
+        assert!(bg_rewrite_output(&fg, "p1", "nook").is_none());
+        let mut other = bg_payload("x");
+        other["tool_name"] = json!("Read");
+        assert!(bg_rewrite_output(&other, "p1", "nook").is_none());
+        assert!(bg_rewrite_output(&bg_payload("nook run --pane p1 --by main -- 'x'"), "p1", "nook").is_none());
+    }
+
+    #[test]
+    fn shell_quote_escapes_single_quotes() {
+        assert_eq!(shell_quote("a b"), "'a b'");
+        assert_eq!(shell_quote("it's"), r"'it'\''s'");
+        assert_eq!(shell_quote(""), "''");
+    }
+
+    /// The quoted command must reach `bash -c` as exactly the original string.
+    #[test]
+    fn quoting_round_trips_through_bash() {
+        let cases = [
+            "echo 'single' \"double\" && ls > out.txt",
+            r"echo $HOME `date` $(x) \ ; | & *",
+            "line one\nline two 'q'\n",
+            "it's",
+        ];
+        let Some(bash) = crate::bg::run::find_bash() else { return };
+        for c in cases {
+            let script = format!("printf '%s' {}", shell_quote(c));
+            let Ok(out) = Command::new(&bash).arg("-c").arg(&script).output() else { panic!("bash failed") };
+            assert_eq!(String::from_utf8_lossy(&out.stdout), c, "case {c:?}");
+        }
     }
 
     #[test]

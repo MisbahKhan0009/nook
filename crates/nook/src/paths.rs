@@ -20,6 +20,11 @@ pub fn session_dir(id: &str) -> PathBuf {
     sessions_dir().join(id)
 }
 
+/// `~/.nook/bg`: meta, log and input files of background processes (`nook run`).
+pub fn bg_dir() -> PathBuf {
+    nook_dir().join("bg")
+}
+
 /// `~/.nook/statusline-prev.json`: the user's own statusLine, saved by `nook setup`.
 pub fn statusline_prev() -> PathBuf {
     nook_dir().join("statusline-prev.json")

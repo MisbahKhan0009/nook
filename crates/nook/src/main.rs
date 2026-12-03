@@ -5,6 +5,7 @@
 //! headless for design comparison.
 
 mod app;
+mod bg;
 mod capture;
 mod config;
 mod explorer;
@@ -54,6 +55,18 @@ enum Cmd {
     Setup,
     /// Remove nook's hooks and statusLine from ~/.claude/settings.json (restores yours).
     Uninstall,
+    /// Run a command as a tracked background process (used by the PreToolUse hook).
+    Run {
+        /// Pane that started it.
+        #[arg(long)]
+        pane: Option<String>,
+        /// Who started it: an agent id, or main.
+        #[arg(long, default_value = "main")]
+        by: String,
+        /// The command, after `--`.
+        #[arg(last = true)]
+        cmd: Vec<String>,
+    },
     /// Phase 0 spike tools.
     Spike {
         #[command(subcommand)]
@@ -130,6 +143,10 @@ fn main() {
             capture::statusline();
             Ok(())
         }
+        Some(Cmd::Run { pane, by, cmd }) => match bg::run::run_cli(pane, by, cmd) {
+            Ok(code) => std::process::exit(code),
+            Err(e) => Err(e),
+        },
         Some(Cmd::Setup) => setup::setup(),
         Some(Cmd::Uninstall) => setup::uninstall(),
         Some(Cmd::Spike { cmd }) => match cmd {
@@ -189,6 +206,13 @@ mod tests {
         }
         assert!(matches!(parse(&["statusline"]).cmd, Some(Cmd::Statusline)));
         assert!(matches!(parse(&["setup"]).cmd, Some(Cmd::Setup)));
+        match parse(&["run", "--pane", "p1", "--by", "a7", "--", "npm run dev -- --port 3000"]).cmd {
+            Some(Cmd::Run { pane, by, cmd }) => {
+                assert_eq!((pane.as_deref(), by.as_str()), (Some("p1"), "a7"));
+                assert_eq!(cmd, vec!["npm run dev -- --port 3000"]);
+            }
+            _ => panic!("expected run"),
+        }
         assert!(matches!(parse(&["uninstall"]).cmd, Some(Cmd::Uninstall)));
         assert!(matches!(
             parse(&["spike", "install", "--force-statusline"]).cmd,
