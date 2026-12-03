@@ -121,7 +121,7 @@ fn design_sample_unified() {
         "FundTable.vue:143", "move 7 and 30 into a DEADLINES constant", "S  send 1 note to Claude",
         "SRC/COMPONENTS/FUNDTABLE.VUE", "hunk 1 of 2", "a approve file", "x revert hunk", "n note", "] next",
         "@@ -138,9 +138,24 @@ script setup", "138 138 ", "you · queued", "COMMIT",
-        "author: you · drafted by Claude, edit freely", "^enter commit reviewed files", "^shift+enter commit and push",
+        "author: you · drafted by Claude, edit freely", "^enter commit reviewed files", "P push after commit",
         "feat(fund-table): filter by deadline",
     ] {
         assert!(t.contains(s), "missing {s:?}\n{t}");
@@ -297,13 +297,13 @@ fn short_20_rows_keeps_diff_and_a_commit_line() {
     let _l = lock();
     let t = text(&render(184, 20, &sample()));
     assert!(t.contains("import { computed }") && t.contains("SRC/COMPONENTS"));
-    assert!(t.contains("COMMIT") && t.contains("^shift+enter"), "full commit box still fits at 20 rows");
+    assert!(t.contains("COMMIT") && t.contains("P push after commit"), "full commit box still fits at 20 rows");
     // At 10 rows the commit box shrinks to one line and the send button to text.
     let t = text(&render(150, 10, &sample()));
     assert!(t.contains("import { computed }"));
     assert!(t.contains("› feat(fund-table)"), "compact commit line");
     assert!(t.contains("S  send 1 note"), "single-line send button");
-    assert!(!t.contains("^shift+enter") && !t.contains("COMMIT"));
+    assert!(!t.contains("P push after commit") && !t.contains("COMMIT"));
 }
 
 #[test]

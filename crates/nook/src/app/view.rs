@@ -12,7 +12,7 @@ use crate::glyphs;
 use crate::theme::*;
 use crate::ui::draw::{fill, put, st, truncate, width};
 use crate::ui::{
-    BottomBarModel, TabItem, TopBarModel, bottom_bar, pane_header, side_panel, top_bar,
+    BottomBarModel, TabItem, TopBarModel, bottom_bar_hits, pane_header, side_panel, toasts, top_bar_spans,
 };
 
 const ENDED: &str = "session ended · enter to restart · ctrl+r launcher";
@@ -32,7 +32,8 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
         note: Some(app.tab_header_right(app.tab)).filter(|n| app.tab.full_screen() && !n.is_empty()),
         clock: chrono::Local::now().format("%H:%M").to_string(),
     };
-    app.tab_hits = top_bar(buf, l.top, &top);
+    let spans = (app.tab == Tab::Review).then(|| review_spans(app));
+    app.tab_hits = top_bar_spans(buf, l.top, &top, spans.as_deref());
 
     if let Some(r) = l.explorer {
         let focused = app.focus == Focus::Explorer && app.palette.is_none();
@@ -53,10 +54,15 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
         );
         side_panel(buf, r, &model);
     }
-    bottom_bar(buf, l.bottom, &bottom_model(app));
+    let notify = matches!(app.tab, Tab::Claude | Tab::Shell).then_some(app.notify.enabled);
+    app.notify.bar_hit = bottom_bar_hits(buf, l.bottom, &bottom_model(app), notify);
     if app.peek {
         crate::ui::peek_overlay(buf, l.center, &app.bg_view());
     }
+
+    let (views, ids) = app.notify.views(std::time::Instant::now());
+    let body = Rect { x: 0, y: area.y + 1, width: area.width, height: area.height.saturating_sub(2) };
+    app.notify.hits = toasts(buf, body, &views).into_iter().zip(ids).collect();
 
     if let Some(p) = app.palette.as_mut() {
         return Some(p.render(buf, area));
@@ -76,6 +82,7 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
     match app.tab {
         Tab::Agents => return crate::ui::agents_screen(buf, l.center, &app.agents_view()),
         Tab::Bg => return crate::ui::bg_screen(buf, l.center, &app.bg_view()),
+        Tab::Review => return crate::ui::review_screen(buf, l.center, &app.review.view()),
         _ => {}
     }
     let right = match app.tab {
@@ -84,7 +91,7 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
             crate::ui::fmt::session_header(st.and_then(|s| s.model.as_deref()), st.and_then(|s| s.duration_ms))
         }
         Tab::Shell => app.shell_label.clone(),
-        Tab::Agents | Tab::Bg => app.tab_header_right(app.tab),
+        Tab::Agents | Tab::Bg | Tab::Review => app.tab_header_right(app.tab),
         _ => String::new(),
     };
     let focused = app.focus == Focus::Pane;
@@ -130,6 +137,20 @@ fn centered(buf: &mut Buffer, area: Rect, dy: i32, text: &str, fg: Color) {
     let y = (i32::from(area.y) + i32::from(area.height / 2) + dy).clamp(i32::from(area.y), i32::from(area.bottom()) - 1);
     let x = area.x + area.width.saturating_sub(width(&text)) / 2;
     put(buf, x, y as u16, &text, st(fg, BG_PANE), area.right());
+}
+
+/// Top-bar right side on the Review tab: `<branch> ← <n> files · +a -b`.
+fn review_spans(app: &App) -> Vec<(String, Color)> {
+    let (n, a, r) = app.review.totals();
+    let branch = app.git_branch.as_deref().unwrap_or("HEAD");
+    let arrow = if glyphs::is_ascii() { "<-" } else { "←" };
+    let on = |v: u32, c: Color| if v > 0 { c } else { MUTED };
+    vec![
+        (format!("{branch} {arrow} {n} files · "), MUTED),
+        (format!("+{a}"), on(a, ACCENT)),
+        (" ".into(), MUTED),
+        (format!("-{r}"), on(r, DANGER)),
+    ]
 }
 
 fn bottom_model(app: &mut App) -> BottomBarModel {

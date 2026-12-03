@@ -93,7 +93,8 @@ pub(super) fn draw(buf: &mut Buffer, clip: Rect, r: Rect, mode: Mode, v: &Review
             if mode == Mode::Full {
                 let mut hx = x;
                 let first = ("^enter", " commit reviewed files");
-                let second = ("^shift+enter", " commit and push");
+                // Windows Terminal sends Ctrl+Shift+Enter like Ctrl+Enter, so push is its own key.
+                let second = ("P", " push after commit");
                 hx = put_to(buf, clip, hx, sy, first.0, st(TEXT, BG_PANE), end);
                 hx = put_to(buf, clip, hx, sy, first.1, st(MUTED, BG_PANE), end);
                 let need = 3 + width(second.0) + width(second.1);

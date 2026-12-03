@@ -16,7 +16,11 @@ pub mod headless;
 mod keys;
 mod layout;
 mod mouse;
+mod notify_glue;
 mod palette;
+mod review_keys;
+mod review_model;
+mod review_worker;
 mod session;
 mod side_model;
 mod tab_views;
@@ -27,6 +31,8 @@ mod workers;
 
 #[cfg(test)]
 mod tab_tests;
+#[cfg(test)]
+mod review_tests;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -50,6 +56,7 @@ use crate::explorer::{Explorer, open_in_editor};
 use crate::bg::store::{BgProc, LogEntry};
 use crate::input::{self, InputEvent};
 use crate::pty::PtyPane;
+use crate::review::diff::FileDiff;
 use crate::sysstats::Stats;
 use crate::glyphs;
 use crate::ingest::SessionState;
@@ -81,6 +88,10 @@ pub enum AppEvent {
     Bg(Vec<BgProc>),
     /// New output of one process (`reset`: it replaces what was kept).
     BgLog { id: String, reset: bool, entries: Vec<LogEntry> },
+    /// The diff since the last commit (or git's error text).
+    Review(Result<Vec<FileDiff>, String>),
+    /// A revert, commit or push finished.
+    ReviewDone(review_worker::ReviewDone),
 }
 
 pub struct App {
@@ -106,6 +117,8 @@ pub struct App {
     agents_ui: AgentsUi,
     agents_sel: usize,
     bg_ui: BgUi,
+    review: review_model::ReviewUi,
+    notify: notify_glue::NotifyUi,
     /// Sweep animation frame (4 fps while the Agents tab is visible and an agent runs).
     anim_frame: u8,
     message: Option<(String, Instant)>,
@@ -147,6 +160,8 @@ impl App {
             agents_ui: AgentsUi::default(),
             agents_sel: 0,
             bg_ui: BgUi::default(),
+            review: review_model::ReviewUi::default(),
+            notify: notify_glue::NotifyUi::default(),
             anim_frame: 0,
             message: None,
             stats: None,
@@ -219,6 +234,7 @@ impl App {
         self.claude = None;
         // Each Claude start gets its own pane id, so its hooks write to a fresh session dir.
         let id = self.live.new_session(&self.tx);
+        self.notify.reset_baseline();
         let mut env = vec![("NOOK_PANE_ID".to_string(), id)];
         if self.cfg.bg_wrapper {
             env.push(("NOOK_BG_WRAP".to_string(), "1".to_string()));
@@ -251,6 +267,9 @@ impl App {
         // The shell starts the first time it is opened.
         if tab == Tab::Shell && self.shell_pane.is_none() && self.shell_err.is_none() {
             self.spawn_shell();
+        }
+        if tab == Tab::Review {
+            self.start_review_load();
         }
     }
 
@@ -342,11 +361,12 @@ impl App {
                 (true, None) => Some(now + ANIM_STEP),
                 (true, t) => t,
             };
-            // Dirty: wake when the next draw is due. Clean: sleep until the message expires.
+            // Dirty: wake when the next draw is due. Clean: sleep until a message or toast expires
+            // or a reload is due.
             let mut wait = if dirty {
                 Some(last_draw.map_or(Duration::ZERO, |t| (t + FRAME).saturating_duration_since(now)))
             } else {
-                self.message.as_ref().map(|(_, t)| t.saturating_duration_since(now))
+                self.next_timer().map(|t| t.saturating_duration_since(now))
             };
             if let Some(t) = next_anim {
                 let d = t.saturating_duration_since(now);
@@ -378,8 +398,7 @@ impl App {
                 next_anim = Some(Instant::now() + ANIM_STEP);
                 dirty = true;
             }
-            if self.message.as_ref().is_some_and(|(_, t)| Instant::now() >= *t) {
-                self.message = None;
+            if self.on_timers(Instant::now()) {
                 dirty = true;
             }
             if self.quit {
@@ -414,9 +433,12 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     let size = term.size()?;
     app.relayout(Rect::new(0, 0, size.width, size.height));
     app.git_branch = session::git_branch(&root);
+    app.notify.enabled = cfg.notify;
     app.cfg = cfg;
     app.live.start(&tx, &root);
     app.spawn_claude();
+    // Loaded at start so the review badge is right before the tab is ever opened.
+    app.start_review_load();
 
     let input_tx = tx.clone();
     let _input = input::start(move |ev| {

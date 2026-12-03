@@ -73,16 +73,38 @@ pub fn show_native(note: &Note) -> std::io::Result<()> {
         .creation_flags(CREATE_NO_WINDOW)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()?;
     let stdin = child.stdin.take();
     std::thread::spawn(move || {
         if let Some(mut stdin) = stdin {
             let _ = stdin.write_all(script.as_bytes());
         }
-        let _ = child.wait();
+        // Reading stderr to the end also waits for the child.
+        match child.wait_with_output() {
+            Ok(out) if !out.status.success() || !out.stderr.is_empty() => {
+                log_failure(&format!("exit {:?}: {}", out.status.code(), String::from_utf8_lossy(&out.stderr)));
+            }
+            Ok(_) => {}
+            Err(e) => log_failure(&format!("wait failed: {e}")),
+        }
     });
     Ok(())
+}
+
+/// Append one line to `~/.nook/notify.log` so a toast that never showed can be diagnosed.
+pub fn log_failure(msg: &str) {
+    use std::io::Write;
+    let flat: String = msg.split_whitespace().collect::<Vec<_>>().join(" ");
+    let flat: String = flat.chars().take(500).collect();
+    let line = format!("{} native toast failed: {flat}\n", chrono::Local::now().format("%Y-%m-%d %H:%M:%S"));
+    let path = crate::paths::nook_dir().join("notify.log");
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = f.write_all(line.as_bytes());
+    }
 }
 
 /// Non-Windows: nothing to show.

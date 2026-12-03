@@ -4,7 +4,7 @@ use super::tabs::Tab;
 use super::{agents_model, bg_model, App};
 use crate::ingest::agents::AgentsState;
 use crate::ui::fmt::tokens;
-use crate::ui::{BadgeKind, BgView, AgentsView, agents_hints, bg_hints};
+use crate::ui::{BadgeKind, BgView, AgentsView, agents_hints, bg_hints, review_hints};
 
 impl App {
     pub(super) fn now_ms(&self) -> i64 {
@@ -47,6 +47,10 @@ impl App {
                     (running > 0).then_some((running as u32, BadgeKind::Running))
                 }
             }
+            Tab::Review => {
+                let n = self.review.unreviewed() as u32;
+                (n > 0).then_some((n, BadgeKind::Review))
+            }
             _ => None,
         }
     }
@@ -75,6 +79,9 @@ impl App {
         if self.bg_ui.confirm_kill && self.tab == Tab::Bg {
             let i = bg_model::selected_index(&self.live.bg, &self.bg_ui);
             return Some(format!("kill {}? y yes · n no", self.live.bg.get(i)?.cmd.lines().next()?));
+        }
+        if self.tab == Tab::Review {
+            return self.review.confirm_text();
         }
         None
     }
@@ -106,6 +113,19 @@ impl App {
                     own(bg_hints())
                 };
                 Some((hints, "logs kept in ~/.nook/bg/"))
+            }
+            Tab::Review => {
+                let ui = &self.review;
+                let hints = if ui.confirm.is_some() {
+                    vec![h("y", "revert"), h("n", "cancel")]
+                } else if ui.note_input.is_some() {
+                    vec![h("enter", "save note"), h("esc", "cancel")]
+                } else if ui.commit_focus {
+                    vec![h("ctrl+enter", "commit"), h("enter", "new line"), h("esc", "leave box")]
+                } else {
+                    review_hints().into_iter().map(|(k, l)| h(k, l)).collect()
+                };
+                Some((hints, "since last commit · git diff HEAD"))
             }
             _ => None,
         }

@@ -65,6 +65,7 @@ pub fn apply_event(st: &mut SessionState, event: &str, payload: &Value, ts_ms: i
         "Notification" => {
             if str_of(payload, "notification_type") == Some("permission_prompt") {
                 st.needs_approval = true;
+                st.last_notification = str_of(payload, "message").map(str::to_owned);
             }
         }
         "PostToolUse" => {

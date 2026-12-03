@@ -25,6 +25,7 @@ impl App {
                 self.spawn_claude();
             }
             Command::Peek => self.toggle_peek(),
+            Command::ToggleNotify => self.toggle_notify(),
             Command::Recent | Command::OpenFolder | Command::Clone => self.flash("launcher arrives in Phase 5"),
             Command::TimePerProject => self.flash("time per project arrives in Phase 5"),
             Command::Setup => self.flash("setup arrives in Phase 7"),
@@ -60,6 +61,7 @@ impl App {
             Action::TabKey(key, mods) => match self.tab {
                 Tab::Agents => self.agents_key(key, mods),
                 Tab::Bg => self.bg_key(key, mods),
+                Tab::Review => self.review_key(key, mods),
                 _ => {}
             },
             Action::TabPaste => {
@@ -67,6 +69,7 @@ impl App {
                     match self.tab {
                         Tab::Agents => self.agents_paste(text),
                         Tab::Bg => self.bg_paste(text),
+                        Tab::Review => self.review_paste(text),
                         _ => {}
                     }
                 }
@@ -128,6 +131,8 @@ impl App {
     pub(super) fn on_input(&mut self, ev: InputEvent) {
         if let InputEvent::Resize { cols, rows } = ev {
             self.relayout(Rect::new(0, 0, cols, rows));
+        } else if let InputEvent::Focus(f) = ev {
+            self.notify.focused = f;
         } else if self.palette.is_some() {
             self.palette_input(&ev);
         } else {
@@ -158,14 +163,19 @@ impl App {
                 }
             }
             AppEvent::ShellVersion(label) => self.shell_label = label,
-            AppEvent::Session(st) => self.live.on_session(*st),
-            AppEvent::Git(g) => self.live.git = g,
+            AppEvent::Session(st) => self.on_session_state(*st),
+            AppEvent::Git(g) => {
+                self.live.git = g;
+                self.review_nudge();
+            }
             AppEvent::Mcp(m) => self.live.mcp = Some(m),
             AppEvent::Bg(procs) => {
                 self.live.on_bg(procs);
                 self.sync_bg_selection();
             }
             AppEvent::BgLog { id, reset, entries } => self.live.on_bg_log(id, reset, entries),
+            AppEvent::Review(r) => self.on_review_loaded(r),
+            AppEvent::ReviewDone(d) => self.on_review_done(d),
         }
     }
 }

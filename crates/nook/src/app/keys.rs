@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn esc_and_enter_on_non_pty_and_ended_tabs() {
-        for t in [Tab::Review, Tab::Fun, Tab::Shell] {
+        for t in [Tab::Fun, Tab::Shell] {
             assert_eq!(r(Key::Esc, NONE, Focus::Pane, t, false), Action::GoTab(Tab::Claude));
         }
         // Esc on the Claude tab goes to the PTY while it runs, nowhere once ended.
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn agents_and_bg_tabs_get_their_own_keys() {
-        for t in [Tab::Agents, Tab::Bg] {
+        for t in [Tab::Agents, Tab::Bg, Tab::Review] {
             for k in [Key::Char('x'), Key::Esc, Key::Tab, Key::Enter, Key::Up, Key::Char('/')] {
                 assert_eq!(r(k, NONE, Focus::Pane, t, false), Action::TabKey(k, NONE), "{k:?} on {t:?}");
             }
@@ -280,7 +280,9 @@ mod tests {
             assert_eq!(route(&paste, Focus::Explorer, t, false), Action::Ignore);
         }
         // Other non-PTY tabs keep ignoring plain keys.
-        assert_eq!(r(Key::Char('x'), NONE, Focus::Pane, Tab::Review, false), Action::Ignore);
+        assert_eq!(r(Key::Char('x'), NONE, Focus::Pane, Tab::Fun, false), Action::Ignore);
+        // Ctrl+Enter (LF) reaches the review commit box.
+        assert_eq!(r(Key::Enter, CTRL, Focus::Pane, Tab::Review, false), Action::TabKey(Key::Enter, CTRL));
     }
 
     #[test]

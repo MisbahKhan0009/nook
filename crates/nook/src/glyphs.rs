@@ -119,6 +119,7 @@ mod tests {
     // One test, because the ASCII switch is process-global.
     #[test]
     fn unicode_and_ascii() {
+        let _l = crate::ui::ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         set_ascii(false);
         assert_eq!(g(Glyph::Diamond), "◆");
         assert_eq!(braille(6), "⣿");

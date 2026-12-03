@@ -25,6 +25,7 @@ pub enum Screen {
     Shell,
     Agents,
     Bg,
+    Review,
 }
 
 /// Render `screen` at `cols`x`rows` for the project at `path`.
@@ -58,6 +59,14 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
         Screen::Shell => app.tab = Tab::Shell,
         Screen::Agents => app.tab = Tab::Agents,
         Screen::Bg => app.tab = Tab::Bg,
+        Screen::Review => {
+            app.tab = Tab::Review;
+            // Real diff of `path`, loaded here instead of in a worker.
+            app.review_ensure_state();
+            let loaded = crate::review::diff::load(&root, false).map_err(|e| format!("{e:#}"));
+            app.on_review_loaded(loaded);
+            app.review.reset_cursor();
+        }
     }
     let mut term = Terminal::new(TestBackend::new(cols, rows))?;
     term.draw(|f| {
@@ -113,11 +122,20 @@ mod tests {
         d
     }
 
-    const SCREENS: [Screen; 6] =
-        [Screen::Workspace, Screen::Explorer, Screen::Palette, Screen::Shell, Screen::Agents, Screen::Bg];
+    const SCREENS: [Screen; 7] = [
+        Screen::Workspace,
+        Screen::Explorer,
+        Screen::Palette,
+        Screen::Shell,
+        Screen::Agents,
+        Screen::Bg,
+        Screen::Review,
+    ];
 
     #[test]
     fn every_screen_renders_at_both_sizes() {
+        // Other tests flip the global ASCII glyph switch; hold the shared lock.
+        let _l = crate::ui::ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let d = project();
         for (cols, rows) in [(184, 45), (120, 34)] {
             for s in SCREENS {
@@ -126,9 +144,9 @@ mod tests {
                 let all = t.join("\n");
                 assert!(t[0].contains("◆ nook"), "{s:?} {cols}: {}", t[0]);
                 assert!(t[0].contains("claude") && t[0].contains("fun"));
-                assert!(t[(rows - 1) as usize].contains("^P palette") || matches!(s, Screen::Palette | Screen::Explorer | Screen::Agents | Screen::Bg), "{s:?}");
+                assert!(t[(rows - 1) as usize].contains("^P palette") || matches!(s, Screen::Palette | Screen::Explorer | Screen::Agents | Screen::Bg | Screen::Review), "{s:?}");
                 // Agents and bg are full-screen tabs: no explorer or side panel.
-                let panels = !matches!(s, Screen::Agents | Screen::Bg);
+                let panels = !matches!(s, Screen::Agents | Screen::Bg | Screen::Review);
                 assert_eq!(all.contains("EXPLORER"), panels, "{s:?}");
                 assert_eq!(all.contains("USAGE"), panels && cols >= 150, "{s:?} {cols}");
                 match s {
@@ -138,6 +156,7 @@ mod tests {
                     Screen::Shell => assert!(all.contains("SHELL") && all.contains(" SHELL ")),
                     Screen::Agents => assert!(all.contains("AGENTS") && all.contains("no agents yet")),
                     Screen::Bg => assert!(all.contains("BG") && all.contains("Output appears here")),
+                    Screen::Review => assert!(all.contains("REVIEW") && all.contains("Nothing to review"), "{all}"),
                 }
             }
         }

@@ -24,6 +24,11 @@ impl App {
         let pos = Position { x: ev.col, y: ev.row };
         let press = matches!(ev.kind, MouseKind::Press(_));
 
+        // Toasts sit over everything and the notify item sits in the bottom bar.
+        if ev.kind == MouseKind::Press(MouseButton::Left) && self.notify_click(pos) {
+            return;
+        }
+
         if ev.row == 0 {
             if ev.kind == MouseKind::Press(MouseButton::Left) {
                 if let Some(&(_, i)) = self.tab_hits.iter().find(|(r, _)| r.contains(pos)) {
@@ -57,6 +62,14 @@ impl App {
         }
         if press {
             self.focus = Focus::Pane;
+        }
+        if self.tab == Tab::Review {
+            match ev.kind {
+                MouseKind::WheelUp => self.review_wheel(true),
+                MouseKind::WheelDown => self.review_wheel(false),
+                _ => {}
+            }
+            return;
         }
         if self.tab == Tab::Bg {
             match ev.kind {

@@ -94,6 +94,8 @@ pub struct SessionState {
     pub hooks_failed: u32,
     pub last_hook_failure: Option<HookFailure>,
     pub needs_approval: bool,
+    /// `message` of the latest `permission_prompt` notification.
+    pub last_notification: Option<String>,
     pub last_stop_ms: Option<i64>,
     /// `last_assistant_message` of the latest `Stop` (the commit-message draft comes from it).
     pub last_assistant_message: Option<String>,
