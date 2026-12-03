@@ -155,7 +155,8 @@ Global keys:
 | `Ctrl+G` | Your GitHub repos (clone and open) |
 | `Ctrl+N` (in launcher/repos) | New repository |
 | `Ctrl+B` | Toggle explorer |
-| `` Ctrl+` `` | Peek background processes from any tab |
+| `` Ctrl+` `` / `Ctrl+Space` | Shell tab (both arrive as the same NUL byte) |
+| `` Alt+` `` | Peek background processes from any tab |
 | `Alt+1..6` | Switch tab |
 | `Esc` | Back to Claude tab |
 
@@ -303,6 +304,17 @@ Refined plan (2026-12-04):
 - Note: 178 tests; reducers run on a sanitized real transcript (`tests/fixtures/transcript.jsonl`); `nook dev snapshot --fixtures` shows the captured session in the panel. `nook setup` was built and tested on temp files only: it has not been run on this machine, so live data appears once the user runs it. RAM 21.3 MB in Windows Terminal; `nook hook` 19 to 45 ms per call (budget 30, first calls slower). Chips and live panel need the manual checks in `docs/manual-test.md`.
 
 ### Phase 3: Agents + background
+
+Refined plan (2026-12-04):
+- **Agent tracking** (`src/ingest/agents.rs`): `PreToolUse` with `tool_name == "Agent"` creates a card keyed by `tool_use_id` (name = `description`, type, model, task = `prompt`, parent = the payload's `agent_id` when an agent spawns an agent). The subagent's id comes from `<transcript dir>/<session>/subagents/agent-<id>.meta.json` (`toolUseId`); its own tool calls carry `agent_id`. States: queued (no activity yet), running (meta or tool calls seen), done (`SubagentStop`, `PostToolUse` of the Agent call, or meta `finished`), failed (error result). Per agent: tool calls, current action (`Grep "deadline" server/`), live log (time, tool, short argument, result line), tokens and model from `agent-<id>.jsonl` usage, start and end time. The main agent is its own lane. Progress bar: the agent's own todos when it has them, else an indeterminate sweep (4 fps, only while the tab is visible).
+- **Timeline**: one lane per agent, x = wall time from the first agent start to now; tool category colors: read (Read, Grep, Glob, WebFetch, WebSearch, ToolSearch) `TEXT_2`, edit (Edit, Write, MultiEdit, NotebookEdit) `ACCENT`, shell (Bash, PowerShell, TaskStop) `WARN`, thinking (between calls while running) `ACCENT_DIM`, nothing `BG_BAR`.
+- **Stop / message an agent**: Claude Code has no external control API. `x` (after an in-app confirm) types a prompt into Claude's pane asking it to stop that background task with `TaskStop` (`task_id` = agent id); for a foreground agent it sends Esc (interrupts the turn). The message box types `Send this to agent <id> with SendMessage: <text>`. Both are typed, never submitted silently: the line shows in Claude's input first and Enter is sent only from the message box. Documented in the README.
+- **Background wrapper** (`nook run`): with `NOOK_PANE_ID` set, the `PreToolUse` hook rewrites a `Bash` call with `run_in_background: true` via `updatedInput` to `"<nook>" run --pane <id> --by <agent_id|main> --b64 <command>` (base64: no quoting problems). `nook run` runs the command in the same kind of shell (`CLAUDE_CODE_GIT_BASH_PATH`, else `bash` on PATH, else `cmd /C`) inside a Windows job object (kill on close, so `TaskStop` or kill ends the whole tree), tees stdout and stderr to its own stdout (Claude still sees output) and to `~/.nook/bg/<id>.log` with a timestamp per line, writes `~/.nook/bg/<id>.json` (pane, cmd, by, pid, cwd, start, end, exit code, port seen in output) at start and end, and forwards lines appended to `~/.nook/bg/<id>.in` to the child's stdin (attach & type). Logs older than 7 days are removed at nook start.
+- **Bg tab**: the pane's processes (shown within 200 ms: the app polls `~/.nook/bg/*.json` every 150 ms, cheap), list with state (running, exit 0, exit n), by and start, runtime, port; output with timestamps, follow (`f`), search (`/`), attach & type (`a`), send output to Claude (`s`: pastes the last 50 lines as a bracketed paste, not submitted), copy (`c`: OSC 52 to Windows Terminal), kill (`k`, in-app confirm, kills the job tree by pid).
+- **Peek**: `` Alt+` `` (Ctrl+` and Ctrl+Space both arrive as NUL in a VT terminal and stay the shell toggle) shows a bg overlay from any tab; also in the palette.
+- **Badges and bars**: `agents ●n` (running agents) and `bg ●n` (running processes, `DANGER` when one failed) on the tabs; top-bar right text per tab (`agents 42.6k tok` and `2 running · 1 failed`); agent cost is not shown (no official per-agent cost; never invented).
+- Agents: H (agent tracking in `ingest`), I (`nook run`, hook rewrite, bg store), J (agents and bg screens, peek, badges in `ui`) in parallel, then K wires them into `app`.
+
 - [ ] Agents tab: graph (main node, connectors, agent cards with status styles: running solid accent, done dim, queued dashed), timeline lanes colored by activity (read, edit, shell, thinking), selected agent panel (model, time, tokens, tool calls, task text, live log), `x` stop agent (send interrupt or message via PTY, whatever Claude Code supports; document), message an agent.
 - [ ] Background: `nook run` wrapper (spawn, tee to `~/.nook/bg/<id>.log`, record pid, exit code, start time, which agent started it), list, live output with follow, search `/`, attach & type (wrapper only), send output to Claude (paste last N lines into the PTY as a prompt), copy, kill (confirm in-app, never a modal dialog).
 - [ ] `` Ctrl+` `` peek overlay.
