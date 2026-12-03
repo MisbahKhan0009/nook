@@ -95,6 +95,8 @@ pub struct SessionState {
     pub last_hook_failure: Option<HookFailure>,
     pub needs_approval: bool,
     pub last_stop_ms: Option<i64>,
+    /// `last_assistant_message` of the latest `Stop` (the commit-message draft comes from it).
+    pub last_assistant_message: Option<String>,
     pub edits_seen: u64,
     pub agents: AgentsState,
     pub aux: Aux,

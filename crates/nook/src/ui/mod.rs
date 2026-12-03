@@ -13,14 +13,16 @@ pub mod glyph_ext;
 pub mod gitinfo;
 pub mod headers;
 pub mod mcp;
+pub mod review;
 pub mod side_panel;
 pub mod snapshot;
+pub mod toast;
 
 #[cfg(test)]
 mod tests;
 
 #[allow(unused_imports)]
-pub use bars::{BadgeKind, BottomBarModel, TabItem, TopBarModel, bottom_bar, top_bar};
+pub use bars::{BadgeKind, BottomBarModel, TabItem, TopBarModel, bottom_bar, bottom_bar_hits, top_bar, top_bar_spans};
 #[allow(unused_imports)]
 pub use headers::{pane_header, section_header, vline};
 #[allow(unused_imports)]
@@ -40,3 +42,7 @@ pub static ASCII_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub use agents::{AgentsView, CardStatus, CardView, DetailView, LaneRole, LaneView, LogView, MainView, Progress, SegKind, agents_hints, agents_screen};
 #[allow(unused_imports)]
 pub use bg::{BgView, OutputView, ProcState, ProcView, bg_hints, bg_screen, peek_overlay};
+#[allow(unused_imports)]
+pub use review::{CommitView, DiffKind, DiffRow, FileView, NoteView, ReviewView, review_header_hints, review_hints, review_screen};
+#[allow(unused_imports)]
+pub use toast::{ToastKind, ToastView, toasts};

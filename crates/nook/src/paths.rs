@@ -20,6 +20,11 @@ pub fn session_dir(id: &str) -> PathBuf {
     sessions_dir().join(id)
 }
 
+/// `~/.nook/review`: reviewed-file hashes and notes, one json per repo.
+pub fn review_dir() -> PathBuf {
+    nook_dir().join("review")
+}
+
 /// `~/.nook/bg`: meta, log and input files of background processes (`nook run`).
 pub fn bg_dir() -> PathBuf {
     nook_dir().join("bg")

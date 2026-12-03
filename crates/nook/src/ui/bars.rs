@@ -42,12 +42,17 @@ struct Item {
     label: &'static str,
     value: String,
     color: Color,
+    /// Multi-colored text drawn after `value` (the review tab's `+108 -4`).
+    spans: Vec<(String, Color)>,
 }
 
 /// Right-side items. `level` drops groups on narrow bars: 1 no net, 2 no cpu, 3 no ram.
-fn right_items(m: &TopBarModel, level: u8) -> Vec<Item> {
+fn right_items(m: &TopBarModel, spans: Option<&[(String, Color)]>, level: u8) -> Vec<Item> {
+    if let Some(spans) = spans {
+        return vec![Item { label: "", value: String::new(), color: TEXT_2, spans: spans.to_vec() }];
+    }
     if let Some(note) = &m.note {
-        return vec![Item { label: "", value: note.clone(), color: TEXT_2 }];
+        return vec![Item { label: "", value: note.clone(), color: TEXT_2, spans: Vec::new() }];
     }
     let s = m.stats.as_ref();
     let dash = || "–".to_string();
@@ -57,6 +62,7 @@ fn right_items(m: &TopBarModel, level: u8) -> Vec<Item> {
             label: "cpu ",
             value: s.map_or_else(dash, |s| fmt_pct(s.cpu_pct)),
             color: TEXT,
+            spans: Vec::new(),
         });
     }
     if level < 3 {
@@ -66,12 +72,14 @@ fn right_items(m: &TopBarModel, level: u8) -> Vec<Item> {
                 if s.ram_total == 0 { dash() } else { fmt_ram(s.ram_used, s.ram_total) }
             }),
             color: TEXT,
+            spans: Vec::new(),
         });
     }
     v.push(Item {
         label: "nook ",
         value: s.map_or_else(dash, |s| fmt_mb(s.own_bytes)),
         color: ACCENT,
+        spans: Vec::new(),
     });
     if level < 1 {
         let rate = |r: Option<f64>| r.map_or_else(dash, fmt_rate);
@@ -80,6 +88,7 @@ fn right_items(m: &TopBarModel, level: u8) -> Vec<Item> {
             label: "net ",
             value: format!("{}{} {}{}", g(Glyph::Down), rate(d), g(Glyph::Up), rate(u)),
             color: TEXT,
+            spans: Vec::new(),
         });
     }
     v
@@ -89,12 +98,23 @@ fn items_width(items: &[Item], clock: &str) -> u16 {
     let mut w = width(clock);
     for it in items {
         w += width(it.label) + width(&it.value) + 2;
+        w += it.spans.iter().map(|(t, _)| width(t)).sum::<u16>();
     }
     w
 }
 
 /// Draw the top bar into a 1-row `area`. Returns tab hit boxes `(rect, tab index)`.
 pub fn top_bar(buf: &mut Buffer, area: Rect, m: &TopBarModel) -> Vec<(Rect, usize)> {
+    top_bar_spans(buf, area, m, None)
+}
+
+/// `top_bar` with a multi-colored right-side note (replaces `m.note` and the stats when set).
+pub fn top_bar_spans(
+    buf: &mut Buffer,
+    area: Rect,
+    m: &TopBarModel,
+    spans: Option<&[(String, Color)]>,
+) -> Vec<(Rect, usize)> {
     let area = area.intersection(buf.area);
     if area.is_empty() {
         return Vec::new();
@@ -137,16 +157,19 @@ pub fn top_bar(buf: &mut Buffer, area: Rect, m: &TopBarModel) -> Vec<(Rect, usiz
     // Right side: pick the least-dropped level that fits.
     let avail = right.saturating_sub(left_end).saturating_sub(2);
     let mut level = 0;
-    let mut items = right_items(m, level);
+    let mut items = right_items(m, spans, level);
     while level < 3 && items_width(&items, &m.clock) + 1 > avail {
         level += 1;
-        items = right_items(m, level);
+        items = right_items(m, spans, level);
     }
     let rw = items_width(&items, &m.clock) + 1;
     let mut rx = right.saturating_sub(rw).max(left_end + 2);
     for it in &items {
         rx = put(buf, rx, y, it.label, st(MUTED, BG_BAR), right);
         rx = put(buf, rx, y, &it.value, st(it.color, BG_BAR), right);
+        for (t, c) in &it.spans {
+            rx = put(buf, rx, y, t, st(*c, BG_BAR), right);
+        }
         rx = put(buf, rx, y, "  ", st(MUTED, BG_BAR), right);
     }
     put(buf, rx, y, &m.clock, st(MUTED, BG_BAR), right);
@@ -163,9 +186,20 @@ pub struct BottomBarModel {
 }
 
 pub fn bottom_bar(buf: &mut Buffer, area: Rect, m: &BottomBarModel) {
+    bottom_bar_hits(buf, area, m, None);
+}
+
+/// Text of the notify item: `◉ notify when done or waiting` (on) or `○ notify off`.
+fn notify_text(on: bool) -> (&'static str, &'static str) {
+    if on { (g(Glyph::Fisheye), " notify when done or waiting") } else { (g(Glyph::Circle), " notify off") }
+}
+
+/// `bottom_bar` plus the notify item (`Some(on)`) drawn first on the right side.
+/// Returns the item's click rect, or `None` when it is not drawn.
+pub fn bottom_bar_hits(buf: &mut Buffer, area: Rect, m: &BottomBarModel, notify: Option<bool>) -> Option<Rect> {
     let area = area.intersection(buf.area);
     if area.is_empty() {
-        return;
+        return None;
     }
     let area = Rect { height: 1, ..area };
     fill(buf, area, BG_BAR);
@@ -175,10 +209,29 @@ pub fn bottom_bar(buf: &mut Buffer, area: Rect, m: &BottomBarModel) {
     let mut x = put(buf, area.x + 1, y, &format!(" {} ", m.mode), bold(st(BG_BAR, ACCENT)), end);
 
     // Right side first, so hints know how much room is left.
+    let nw = notify.map_or(0, |on| {
+        let (i, t) = notify_text(on);
+        width(i) + width(t)
+    });
+    let gap = if nw > 0 && !m.right.is_empty() { 2 } else { 0 };
     let rw: u16 = m.right.iter().map(|(t, _)| width(t)).sum::<u16>()
-        + 2 * m.right.len().saturating_sub(1) as u16;
+        + 2 * m.right.len().saturating_sub(1) as u16
+        + nw
+        + gap;
     let rx = end.saturating_sub(rw + 1).max(x + 2);
     let mut cx = rx;
+    let mut hit = None;
+    if let Some(on) = notify {
+        let (icon, text) = notify_text(on);
+        cx = put(buf, cx, y, icon, st(if on { ACCENT } else { MUTED }, BG_BAR), end);
+        cx = put(buf, cx, y, text, st(MUTED, BG_BAR), end);
+        if cx > rx {
+            hit = Some(Rect { x: rx, y, width: cx - rx, height: 1 });
+        }
+        if gap > 0 {
+            cx = put(buf, cx, y, "  ", st(MUTED, BG_BAR), end);
+        }
+    }
     for (i, (text, color)) in m.right.iter().enumerate() {
         if i > 0 {
             cx = put(buf, cx, y, "  ", st(MUTED, BG_BAR), end);
@@ -197,4 +250,5 @@ pub fn bottom_bar(buf: &mut Buffer, area: Rect, m: &BottomBarModel) {
         x = put(buf, x, y, key, st(TEXT, BG_BAR), end);
         x = put(buf, x, y, &format!(" {label}"), st(MUTED, BG_BAR), end);
     }
+    hit
 }

@@ -16,6 +16,12 @@ pub const WARN: Color = Color::Rgb(0xD4, 0xA3, 0x5A);
 pub const DANGER: Color = Color::Rgb(0xD9, 0x7A, 0x6C);
 pub const INFO: Color = Color::Rgb(0x8F, 0xA3, 0xBF);
 
+// Extra diff colors that come from design/Review.dc.html (not in the PLAN palette).
+/// Background of added diff rows.
+pub const DIFF_ADD_BG: Color = Color::Rgb(0x1F, 0x2A, 0x24);
+/// Line numbers on changed diff rows.
+pub const LINE_NO: Color = Color::Rgb(0x9A, 0xA2, 0xAE);
+
 /// `#rrggbb` for an RGB color; other variants have no hex form and give an empty string.
 pub fn hex(c: Color) -> String {
     match c {

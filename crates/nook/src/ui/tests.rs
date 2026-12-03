@@ -211,3 +211,65 @@ fn pane_header_colors() {
     pane_header(&mut b, Rect::new(0, 0, 40, 1), "Explorer", "proj", true);
     assert_eq!(b[(2, 0)].fg, ACCENT);
 }
+
+#[test]
+fn bottom_bar_notify_item_and_hit_rect() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
+    let m = bottom_model();
+    let a = Rect::new(0, 0, 140, 1);
+    let mut b = Buffer::empty(a);
+    let hit = bottom_bar_hits(&mut b, a, &m, Some(true)).expect("drawn");
+    let l = line(&b, 0);
+    assert!(l.contains("◉ notify when done or waiting"), "{l}");
+    assert_eq!(b[(hit.x, 0)].symbol(), "◉");
+    assert_eq!(b[(hit.x, 0)].fg, ACCENT);
+    assert_eq!(b[(hit.x + 3, 0)].fg, MUTED);
+    let shown: String = (hit.x..hit.right()).map(|x| b[(x, 0)].symbol()).collect();
+    assert_eq!(shown, "◉ notify when done or waiting");
+    assert!(l.trim_end().ends_with("pwsh 7.4"), "other right items stay after it");
+    // Off.
+    let mut b = Buffer::empty(a);
+    let hit = bottom_bar_hits(&mut b, a, &m, Some(false)).unwrap();
+    assert!(line(&b, 0).contains("○ notify off"));
+    assert_eq!(b[(hit.x, 0)].fg, MUTED);
+    assert_eq!(hit.width, 12);
+    // None draws nothing extra and bottom_bar is unchanged.
+    let mut b = Buffer::empty(a);
+    assert!(bottom_bar_hits(&mut b, a, &m, None).is_none());
+    assert!(!line(&b, 0).contains("notify off"));
+    // Narrow and empty bars never panic and keep the hit inside the bar.
+    for w in 0..60u16 {
+        let a = Rect::new(0, 0, w, 1);
+        let mut b = Buffer::empty(a);
+        if let Some(h) = bottom_bar_hits(&mut b, a, &m, Some(true)) {
+            assert!(h.right() <= w);
+        }
+    }
+}
+
+#[test]
+fn top_bar_spans_color_the_note() {
+    let mut m = top_model();
+    m.active = 3;
+    let a = Rect::new(0, 0, 150, 1);
+    let spans = vec![
+        ("main ← 4 files · ".to_string(), TEXT_2),
+        ("+108".to_string(), ACCENT),
+        (" ".to_string(), TEXT_2),
+        ("-4".to_string(), DANGER),
+    ];
+    let mut b = Buffer::empty(a);
+    top_bar_spans(&mut b, a, &m, Some(&spans));
+    let l = line(&b, 0);
+    assert!(l.contains("main ← 4 files · +108 -4  20:14"), "{l}");
+    let x = l.find("+108").map(|i| l[..i].chars().count() as u16).unwrap();
+    assert_eq!(b[(x, 0)].fg, ACCENT);
+    assert_eq!(b[(x + 5, 0)].fg, DANGER);
+    assert!(!l.contains("cpu"), "spans replace the stats");
+    // The plain note still works.
+    m.note = Some("2 running".into());
+    let mut b = Buffer::empty(a);
+    top_bar(&mut b, a, &m);
+    assert!(line(&b, 0).contains("2 running"));
+}

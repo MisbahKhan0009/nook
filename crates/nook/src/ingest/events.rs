@@ -58,6 +58,8 @@ pub fn apply_event(st: &mut SessionState, event: &str, payload: &Value, ts_ms: i
         "Stop" => {
             close_prompt(st, Some(ts_ms));
             st.last_stop_ms = Some(ts_ms);
+            st.last_assistant_message =
+                payload.get("last_assistant_message").and_then(Value::as_str).map(str::to_owned);
             st.needs_approval = false;
         }
         "Notification" => {
