@@ -1,7 +1,7 @@
 //! nook: a terminal workspace for Claude Code.
 //!
-//! `nook [PATH] [-- CLAUDE_ARGS...]` opens the workspace (Phase 1). The `hook`, `statusline`
-//! and `spike` subcommands are the Phase 0 tooling; `dev` is hidden and renders screens
+//! `nook [PATH] [-- CLAUDE_ARGS...]` opens the workspace (Phase 1); bare `nook` runs the launcher
+//! first (Phase 5). The `hook`, `statusline` and `spike` subcommands are the Phase 0 tooling; `dev` is hidden and renders screens
 //! headless for design comparison.
 
 mod app;
@@ -19,6 +19,7 @@ mod paths;
 mod pty;
 mod recent;
 mod review;
+mod screens;
 mod setup;
 mod spike;
 mod sysstats;
@@ -136,10 +137,23 @@ enum SpikeCmd {
     },
 }
 
+/// Bare `nook`: the launcher on its own terminal, then the workspace it picked (if any).
+fn launch() -> anyhow::Result<()> {
+    let (cfg, _) = config::load();
+    match screens::standalone::run(&cfg)? {
+        Some(dir) => app::run(dir, Vec::new()),
+        None => Ok(()),
+    }
+}
+
 fn main() {
     let cli = Cli::parse();
     let result = match cli.cmd {
-        None => app::run(cli.path.unwrap_or_else(|| PathBuf::from(".")), cli.claude_args),
+        None => match cli.path {
+            // Bare `nook`: pick a workspace first.
+            None if cli.claude_args.is_empty() => launch(),
+            path => app::run(path.unwrap_or_else(|| PathBuf::from(".")), cli.claude_args),
+        },
         // Hooks and statusline must never fail loudly: Claude Code would show errors.
         Some(Cmd::Hook { event }) => {
             capture::hook(&event);

@@ -11,6 +11,7 @@ use super::session::GIT_EVERY;
 use super::tabs::Tab;
 use super::{App, AppEvent};
 use crate::input::{InputEvent, Key};
+use crate::screens::Screen;
 
 impl App {
     pub(super) fn run_command(&mut self, cmd: Command) {
@@ -26,8 +27,10 @@ impl App {
             }
             Command::Peek => self.toggle_peek(),
             Command::ToggleNotify => self.toggle_notify(),
-            Command::Recent | Command::OpenFolder | Command::Clone => self.flash("launcher arrives in Phase 5"),
-            Command::TimePerProject => self.flash("time per project arrives in Phase 5"),
+            Command::Recent => self.open_overlay(Screen::Launcher),
+            Command::OpenFolder => self.open_overlay(Screen::Folders),
+            Command::Clone => self.open_overlay(Screen::Repos),
+            Command::Time => self.open_overlay(Screen::Time),
             Command::Setup => self.flash("setup arrives in Phase 7"),
             Command::Quit => self.quit = true,
         }
@@ -129,10 +132,15 @@ impl App {
     }
 
     pub(super) fn on_input(&mut self, ev: InputEvent) {
+        if matches!(ev, InputEvent::Key { .. } | InputEvent::Paste { .. }) {
+            self.track.key(chrono::Utc::now().timestamp());
+        }
         if let InputEvent::Resize { cols, rows } = ev {
             self.relayout(Rect::new(0, 0, cols, rows));
         } else if let InputEvent::Focus(f) = ev {
             self.notify.focused = f;
+        } else if self.overlay.is_some() {
+            self.overlay_input(&ev);
         } else if self.palette.is_some() {
             self.palette_input(&ev);
         } else {
@@ -154,6 +162,7 @@ impl App {
             AppEvent::Input(i) => self.on_input(i),
             AppEvent::PtyOutput => self.pending.store(false, Ordering::Release),
             AppEvent::Tick { n, stats, branch } => {
+                self.track.tick(chrono::Utc::now().timestamp());
                 self.stats = Some(stats);
                 if let Some(b) = branch {
                     self.git_branch = b;
@@ -176,6 +185,7 @@ impl App {
             AppEvent::BgLog { id, reset, entries } => self.live.on_bg_log(id, reset, entries),
             AppEvent::Review(r) => self.on_review_loaded(r),
             AppEvent::ReviewDone(d) => self.on_review_done(d),
+            AppEvent::Screen(ev) => self.on_screen_event(ev),
         }
     }
 }

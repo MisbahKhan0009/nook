@@ -141,6 +141,7 @@ impl App {
     pub(super) fn on_session_state(&mut self, st: SessionState) {
         let now_ms = chrono::Utc::now().timestamp_millis();
         let notes = self.notify.detect(&self.project, &st, now_ms);
+        self.track.session(&st, now_ms / 1000);
         self.review_draft_from(&st);
         self.live.on_session(st);
         for n in notes {

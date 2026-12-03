@@ -21,6 +21,10 @@ const ENDED: &str = "session ended · enter to restart · ctrl+r launcher";
 pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
     let area = buf.area;
     app.relayout(area);
+    if let Some(host) = app.overlay.as_mut() {
+        host.draw(buf, area);
+        return None;
+    }
     let l = app.layout;
     fill(buf, area, BG_PANE);
 

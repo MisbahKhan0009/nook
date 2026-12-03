@@ -36,6 +36,12 @@ pub fn recent_file() -> PathBuf {
     nook_dir().join("recent.json")
 }
 
+/// `~/.nook/repos-cache.json`: owners and repos from the last GitHub fetch.
+#[allow(dead_code)]
+pub fn repos_cache_file() -> PathBuf {
+    nook_dir().join("repos-cache.json")
+}
+
 /// `~/.nook/time.jsonl`: the time-tracking span log.
 #[allow(dead_code)]
 pub fn time_file() -> PathBuf {

@@ -29,7 +29,7 @@ pub fn normalize(url: &str) -> Option<String> {
 }
 
 /// `origin` URL of the git repo at `dir`, if it has one.
-fn origin_url(dir: &Path) -> Option<String> {
+pub(crate) fn origin_url(dir: &Path) -> Option<String> {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(dir).args(["remote", "get-url", "origin"]);
     cmd.env("GIT_TERMINAL_PROMPT", "0").stdin(Stdio::null()).stderr(Stdio::null());

@@ -14,6 +14,7 @@ use super::palette::Palette;
 use super::tabs::Tab;
 use super::{App, session, view};
 use crate::ingest::{SessionState, reader};
+use crate::screens::{FixtureScreen, Host};
 use crate::ui::buffer_to_html;
 use crate::ui::gitinfo;
 
@@ -26,6 +27,10 @@ pub enum Screen {
     Agents,
     Bg,
     Review,
+    Launcher,
+    Folders,
+    Repos,
+    Time,
 }
 
 /// Render `screen` at `cols`x`rows` for the project at `path`.
@@ -67,6 +72,10 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
             app.on_review_loaded(loaded);
             app.review.reset_cursor();
         }
+        Screen::Launcher => app.overlay = Some(Host::fixture(FixtureScreen::Launcher)),
+        Screen::Folders => app.overlay = Some(Host::fixture(FixtureScreen::Folders)),
+        Screen::Repos => app.overlay = Some(Host::fixture(FixtureScreen::Repos)),
+        Screen::Time => app.overlay = Some(Host::fixture(FixtureScreen::Time)),
     }
     let mut term = Terminal::new(TestBackend::new(cols, rows))?;
     term.draw(|f| {
@@ -157,7 +166,32 @@ mod tests {
                     Screen::Agents => assert!(all.contains("AGENTS") && all.contains("no agents yet")),
                     Screen::Bg => assert!(all.contains("BG") && all.contains("Output appears here")),
                     Screen::Review => assert!(all.contains("REVIEW") && all.contains("Nothing to review"), "{all}"),
+                    Screen::Launcher | Screen::Folders | Screen::Repos | Screen::Time => unreachable!("tested apart"),
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn overlay_screens_render_fixture_data_at_both_sizes() {
+        let _l = crate::ui::ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let d = project();
+        for (cols, rows) in [(184, 45), (120, 34)] {
+            for (s, want, bar) in [
+                (Screen::Launcher, "demo-app", " LAUNCH "),
+                (Screen::Folders, "OPEN FOLDER", " OPEN "),
+                (Screen::Repos, "demo-app", " REPOS "),
+                (Screen::Time, "BY PROJECT", " TIME "),
+            ] {
+                let t = text(&render(s, cols, rows, d.path(), None).unwrap());
+                let all = t.join("
+");
+                assert!(t[0].contains("◆ nook"), "{s:?} {cols}: {}", t[0]);
+                assert!(all.contains(want), "{s:?} {cols}x{rows}: {want}
+{all}");
+                assert!(t[(rows - 1) as usize].contains(bar), "{s:?}: {}", t[(rows - 1) as usize]);
+                // Drawn over the whole workspace: no tab bar, explorer or side panel.
+                assert!(!all.contains("EXPLORER") && !all.contains("USAGE"), "{s:?}");
             }
         }
     }

@@ -17,6 +17,7 @@ mod keys;
 mod layout;
 mod mouse;
 mod notify_glue;
+mod overlay;
 mod palette;
 mod review_keys;
 mod review_model;
@@ -25,7 +26,8 @@ mod session;
 mod side_model;
 mod tab_views;
 mod tabs;
-mod terminal;
+pub mod terminal;
+mod track;
 mod view;
 mod workers;
 
@@ -92,6 +94,8 @@ pub enum AppEvent {
     Review(Result<Vec<FileDiff>, String>),
     /// A revert, commit or push finished.
     ReviewDone(review_worker::ReviewDone),
+    /// A worker of the launcher, repos or time overlay reported.
+    Screen(crate::screens::ScreenEvent),
 }
 
 pub struct App {
@@ -119,6 +123,10 @@ pub struct App {
     bg_ui: BgUi,
     review: review_model::ReviewUi,
     notify: notify_glue::NotifyUi,
+    /// The launcher, folder browser, repos or time screen, drawn over everything.
+    overlay: Option<crate::screens::Host>,
+    /// Time tracking for this workspace (off until `run` switches it on).
+    track: track::Track,
     /// Sweep animation frame (4 fps while the Agents tab is visible and an agent runs).
     anim_frame: u8,
     message: Option<(String, Instant)>,
@@ -162,6 +170,8 @@ impl App {
             bg_ui: BgUi::default(),
             review: review_model::ReviewUi::default(),
             notify: notify_glue::NotifyUi::default(),
+            overlay: None,
+            track: track::Track::off(),
             anim_frame: 0,
             message: None,
             stats: None,
@@ -235,6 +245,7 @@ impl App {
         // Each Claude start gets its own pane id, so its hooks write to a fresh session dir.
         let id = self.live.new_session(&self.tx);
         self.notify.reset_baseline();
+        self.track.reset_baseline();
         let mut env = vec![("NOOK_PANE_ID".to_string(), id)];
         if self.cfg.bg_wrapper {
             env.push(("NOOK_BG_WRAP".to_string(), "1".to_string()));
@@ -422,6 +433,7 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     }
     let (cfg, cfg_err): (Config, Option<String>) = config::load();
     glyphs::set_ascii(cfg.ascii_fallback);
+    crate::recent::touch(&crate::paths::recent_file(), &root);
 
     let (tx, rx) = mpsc::channel();
     terminal::install_panic_hook();
@@ -434,6 +446,12 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     app.relayout(Rect::new(0, 0, size.width, size.height));
     app.git_branch = session::git_branch(&root);
     app.notify.enabled = cfg.notify;
+    app.track = track::Track::new(
+        &app.project,
+        &root.display().to_string(),
+        i64::from(cfg.idle_minutes) * 60,
+        crate::paths::time_file(),
+    );
     app.cfg = cfg;
     app.live.start(&tx, &root);
     app.spawn_claude();
@@ -447,5 +465,7 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     session::start_ticker(tx.clone(), root);
     session::probe_shell_version(app.shell.clone(), tx);
     // `_input` drops before `_guard`, so input modes go off before the screen is restored.
-    app.event_loop(&mut term, &rx)
+    let res = app.event_loop(&mut term, &rx);
+    app.track.flush(chrono::Utc::now().timestamp());
+    res
 }

@@ -59,7 +59,7 @@ pub fn screen_top_bar(buf: &mut Buffer, area: Rect, m: &ScreenTopBar) -> Vec<(Re
     let mut rx = end.saturating_sub(rw).max(x + 1);
     if note {
         rx = put(buf, rx, y, &m.right, st(MUTED, BG_BAR), end);
-        if cw > 0 {
+        if nw > 0 && cw > 0 {
             rx = put(buf, rx, y, "  ", st(MUTED, BG_BAR), end);
         }
     }
