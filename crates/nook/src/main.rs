@@ -1,7 +1,8 @@
 //! nook: a terminal workspace for Claude Code.
 //!
-//! Phase 0 contains only spike tooling: capture hook and statusline payloads,
-//! install/uninstall that capture, summarize it, and test an embedded PTY pane.
+//! `nook [PATH] [-- CLAUDE_ARGS...]` opens the workspace (Phase 1). The `hook`, `statusline`
+//! and `spike` subcommands are the Phase 0 tooling; `dev` is hidden and renders screens
+//! headless for design comparison.
 
 mod app;
 mod capture;
@@ -16,13 +17,26 @@ mod sysstats;
 mod theme;
 mod ui;
 
+use std::path::PathBuf;
+
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "nook", version, about = "Terminal workspace for Claude Code")]
+#[command(
+    name = "nook",
+    version,
+    about = "Terminal workspace for Claude Code",
+    // `nook hook Stop` is a subcommand; `nook C:\x` is a path. Not both at once.
+    args_conflicts_with_subcommands = true
+)]
 struct Cli {
     #[command(subcommand)]
-    cmd: Cmd,
+    cmd: Option<Cmd>,
+    /// Project folder to open (default: the current directory).
+    path: Option<PathBuf>,
+    /// Arguments passed to `claude`, after `--`.
+    #[arg(last = true)]
+    claude_args: Vec<String>,
 }
 
 #[derive(Subcommand)]
@@ -39,6 +53,32 @@ enum Cmd {
         #[command(subcommand)]
         cmd: SpikeCmd,
     },
+    /// Developer tools.
+    #[command(hide = true)]
+    Dev {
+        #[command(subcommand)]
+        cmd: DevCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum DevCmd {
+    /// Render a screen headless to an HTML file (exact cell colors).
+    Snapshot {
+        #[arg(long, value_enum, default_value = "workspace")]
+        screen: app::headless::Screen,
+        #[arg(long, default_value_t = 184)]
+        cols: u16,
+        #[arg(long, default_value_t = 45)]
+        rows: u16,
+        /// Project folder to show (default: the current directory).
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Print every glyph with its ASCII fallback, for the terminal font check.
+    Glyphs,
 }
 
 #[derive(Subcommand)]
@@ -71,24 +111,104 @@ enum SpikeCmd {
 fn main() {
     let cli = Cli::parse();
     let result = match cli.cmd {
+        None => app::run(cli.path.unwrap_or_else(|| PathBuf::from(".")), cli.claude_args),
         // Hooks and statusline must never fail loudly: Claude Code would show errors.
-        Cmd::Hook { event } => {
+        Some(Cmd::Hook { event }) => {
             capture::hook(&event);
             Ok(())
         }
-        Cmd::Statusline => {
+        Some(Cmd::Statusline) => {
             capture::statusline();
             Ok(())
         }
-        Cmd::Spike { cmd } => match cmd {
+        Some(Cmd::Spike { cmd }) => match cmd {
             SpikeCmd::Install { force_statusline } => spike::settings::install(force_statusline),
             SpikeCmd::Uninstall => spike::settings::uninstall(),
             SpikeCmd::Report { out, session } => spike::report::run(&out, session.as_deref()),
             SpikeCmd::Pty { cmd } => spike::pty::run(cmd),
         },
+        Some(Cmd::Dev { cmd }) => match cmd {
+            DevCmd::Snapshot { screen, cols, rows, path, out } => {
+                app::headless::write_snapshot(screen, cols, rows, &path, &out)
+            }
+            DevCmd::Glyphs => {
+                glyphs::print_check();
+                Ok(())
+            }
+        },
     };
     if let Err(e) = result {
         eprintln!("nook: {e:#}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use app::headless::Screen;
+
+    fn parse(args: &[&str]) -> Cli {
+        Cli::try_parse_from(std::iter::once("nook").chain(args.iter().copied())).unwrap()
+    }
+
+    #[test]
+    fn bare_nook_opens_the_workspace() {
+        let c = parse(&[]);
+        assert!(c.cmd.is_none() && c.path.is_none() && c.claude_args.is_empty());
+    }
+
+    #[test]
+    fn path_and_claude_args() {
+        let c = parse(&["C:\\x"]);
+        assert_eq!(c.path.unwrap(), PathBuf::from("C:\\x"));
+        let c = parse(&[".", "--", "--model", "opus"]);
+        assert_eq!(c.path.unwrap(), PathBuf::from("."));
+        assert_eq!(c.claude_args, vec!["--model", "opus"]);
+        let c = parse(&["--", "--resume"]);
+        assert!(c.path.is_none());
+        assert_eq!(c.claude_args, vec!["--resume"]);
+    }
+
+    #[test]
+    fn existing_subcommands_still_parse() {
+        match parse(&["hook", "Stop"]).cmd {
+            Some(Cmd::Hook { event }) => assert_eq!(event, "Stop"),
+            _ => panic!("expected hook"),
+        }
+        assert!(matches!(parse(&["statusline"]).cmd, Some(Cmd::Statusline)));
+        assert!(matches!(
+            parse(&["spike", "install", "--force-statusline"]).cmd,
+            Some(Cmd::Spike { cmd: SpikeCmd::Install { force_statusline: true } })
+        ));
+        assert!(matches!(parse(&["spike", "pty", "cmd", "/c", "ver"]).cmd, Some(Cmd::Spike { cmd: SpikeCmd::Pty { .. } })));
+    }
+
+    #[test]
+    fn dev_snapshot_options() {
+        match parse(&["dev", "snapshot", "--out", "x.html"]).cmd {
+            Some(Cmd::Dev { cmd: DevCmd::Snapshot { screen, cols, rows, path, out } }) => {
+                assert_eq!((screen, cols, rows), (Screen::Workspace, 184, 45));
+                assert_eq!(path, PathBuf::from("."));
+                assert_eq!(out, PathBuf::from("x.html"));
+            }
+            _ => panic!("expected snapshot"),
+        }
+        let full = ["dev", "snapshot", "--screen", "palette", "--cols", "120", "--rows", "34", "--path", "d", "--out", "o"];
+        match parse(&full).cmd {
+            Some(Cmd::Dev { cmd: DevCmd::Snapshot { screen, cols, rows, path, .. } }) => {
+                assert_eq!((screen, cols, rows), (Screen::Palette, 120, 34));
+                assert_eq!(path, PathBuf::from("d"));
+            }
+            _ => panic!("expected snapshot"),
+        }
+        assert!(matches!(parse(&["dev", "glyphs"]).cmd, Some(Cmd::Dev { cmd: DevCmd::Glyphs })));
+    }
+
+    #[test]
+    fn dev_is_hidden_from_help() {
+        use clap::CommandFactory;
+        let help = Cli::command().render_help().to_string();
+        assert!(!help.contains("Developer tools") && help.contains("spike"));
     }
 }

@@ -246,6 +246,11 @@ impl PtyPane {
         lock(&self.parser).screen().mouse_protocol_mode() != MouseProtocolMode::None
     }
 
+    /// The program enabled bracketed paste (DECSET 2004).
+    pub fn bracketed_paste(&self) -> bool {
+        lock(&self.parser).screen().bracketed_paste()
+    }
+
     /// Forward a mouse event (`col`,`row` 0-based, relative to the pane) if the program
     /// wants it, in the program's encoding (SGR, else X10). Events the enabled mode
     /// doesn't cover (drag without button-motion mode, release in X10 mode...) are not

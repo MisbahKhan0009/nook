@@ -1,0 +1,136 @@
+//! Draws the whole workspace into a ratatui `Buffer`. Shared by the real terminal loop and
+//! the headless snapshot, so both show exactly the same thing.
+
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::Color;
+
+use super::App;
+use super::keys::Focus;
+use super::tabs::Tab;
+use crate::glyphs;
+use crate::theme::*;
+use crate::ui::draw::{fill, put, st, truncate, width};
+use crate::ui::{
+    BottomBarModel, SidePanelModel, TabItem, TopBarModel, bottom_bar, pane_header, side_panel, top_bar,
+};
+
+const ENDED: &str = "session ended · enter to restart · ctrl+r launcher";
+
+/// Draw everything and return where the terminal cursor should go (None = hidden).
+pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
+    let area = buf.area;
+    app.relayout(area);
+    let l = app.layout;
+    fill(buf, area, BG_PANE);
+
+    let top = TopBarModel {
+        project: app.project.clone(),
+        tabs: Tab::ALL.iter().map(|t| TabItem { label: t.label().into(), badge: None }).collect(),
+        active: app.tab.index(),
+        stats: app.stats.clone(),
+        clock: chrono::Local::now().format("%H:%M").to_string(),
+    };
+    app.tab_hits = top_bar(buf, l.top, &top);
+
+    if let Some(r) = l.explorer {
+        let focused = app.focus == Focus::Explorer && app.palette.is_none();
+        app.explorer.render(buf, r, focused);
+    }
+    draw_center(app, buf);
+    if let Some(r) = l.side {
+        side_panel(buf, r, &SidePanelModel { git_branch: app.git_branch.clone() });
+    }
+    bottom_bar(buf, l.bottom, &bottom_model(app));
+
+    if let Some(p) = app.palette.as_mut() {
+        return Some(p.render(buf, area));
+    }
+    if app.focus == Focus::Pane && app.tab.is_pty() {
+        let content = l.content;
+        let pane = app.pane_mut()?;
+        return if pane.exited().is_none() { pane.cursor(content) } else { None };
+    }
+    None
+}
+
+fn draw_center(app: &mut App, buf: &mut Buffer) {
+    let l = app.layout;
+    fill(buf, l.center, BG_PANE);
+    let right = match app.tab {
+        Tab::Claude => "–".to_string(),
+        Tab::Shell => app.shell_label.clone(),
+        _ => String::new(),
+    };
+    let focused = app.focus == Focus::Pane;
+    pane_header(buf, l.header, app.tab.header(), &right, focused);
+    if let Some(text) = app.tab.empty_state() {
+        centered(buf, l.content, 0, text, MUTED);
+        return;
+    }
+    let content = l.content;
+    let (pane, err) = match app.tab {
+        Tab::Claude => (&mut app.claude, &app.claude_err),
+        _ => (&mut app.shell_pane, &app.shell_err),
+    };
+    match (pane, err) {
+        (Some(p), _) => {
+            if p.exited().is_none() {
+                p.render(content, buf);
+            } else {
+                centered(buf, content, 0, ENDED, MUTED);
+            }
+        }
+        (None, Some(e)) => {
+            let first = e.lines().next().unwrap_or("");
+            centered(buf, content, -1, &format!("could not start: {first}"), DANGER);
+            centered(buf, content, 1, "enter to retry", MUTED);
+        }
+        // Headless snapshots, or the instant before a lazy spawn: the empty pane.
+        (None, None) => {}
+    }
+}
+
+/// `text` in the middle of `area`, `dy` rows off center.
+fn centered(buf: &mut Buffer, area: Rect, dy: i32, text: &str, fg: Color) {
+    if area.is_empty() {
+        return;
+    }
+    let text = truncate(text, area.width);
+    let y = (i32::from(area.y) + i32::from(area.height / 2) + dy).clamp(i32::from(area.y), i32::from(area.bottom()) - 1);
+    let x = area.x + area.width.saturating_sub(width(&text)) / 2;
+    put(buf, x, y as u16, &text, st(fg, BG_PANE), area.right());
+}
+
+fn bottom_model(app: &mut App) -> BottomBarModel {
+    let h = |k: &str, l: &str| (k.to_string(), l.to_string());
+    let pty_focused = app.pty_focused();
+    let ascii = glyphs::is_ascii();
+    let hints = if app.palette.is_none() && app.focus == Focus::Explorer {
+        let (ud, lr) = if ascii { ("up/dn", "lt/rt") } else { ("↑↓", "←→") };
+        vec![h(ud, "move"), h("enter", "open"), h(lr, "fold"), h("esc", "back")]
+    } else if pty_focused {
+        vec![h("^P", "palette"), h("^`", "shell"), h("alt+1-6", "tabs"), h("^Q", "quit")]
+    } else {
+        vec![
+            h("^P", "palette"),
+            h("^R", "recent"),
+            h("^O", "open folder"),
+            h("^G", "clone"),
+            h("^B", "sidebar"),
+            h("^`", "shell"),
+        ]
+    };
+    let mut right = Vec::new();
+    if let Some((msg, _)) = &app.message {
+        right.push((msg.clone(), WARN));
+    }
+    right.push((
+        match &app.git_branch {
+            Some(b) => format!("{} · {b}", app.shell_label),
+            None => app.shell_label.clone(),
+        },
+        MUTED,
+    ));
+    BottomBarModel { mode: app.tab.mode().into(), hints, right }
+}

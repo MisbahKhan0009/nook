@@ -98,7 +98,7 @@ fn full_screen_184x45_snapshot() {
 
     let html = snapshot::buffer_to_html(&buf, "nook snapshot test");
     assert!(html.contains(&format!("background:{}", hex(ACCENT))));
-    assert!(html.contains("◆ nook"));
+    assert!(html.contains("<span class=\"c\">◆</span> nook"));
     assert!(html.contains("EXPLORER"));
     assert!(html.contains("USAGE"));
     let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/snapshot-test.html");

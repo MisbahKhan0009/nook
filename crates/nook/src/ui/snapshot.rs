@@ -4,7 +4,7 @@
 
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
-use unicode_width::UnicodeWidthStr;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::theme::{BG_PANE, TEXT, hex};
 
@@ -75,6 +75,13 @@ fn escape(s: &str, out: &mut String) {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
+            // Outside the web font's subsets (box drawing, blocks, arrows): a fallback font
+            // would draw it at another width, so pin it to one cell.
+            c if (c as u32) > 0x24f && c.width() == Some(1) => {
+                out.push_str("<span class=\"c\">");
+                out.push(c);
+                out.push_str("</span>");
+            }
             c => out.push(c),
         }
     }
@@ -94,12 +101,8 @@ fn flush(out: &mut String, style: &Option<RunStyle>, text: &str, cells: u16) {
     if cells == 0 {
         return;
     }
-    // inline-block + fixed height so backgrounds meet between rows (line-height is 20px).
-    out.push_str(&format!(
-        "<span style=\"display:inline-block;vertical-align:top;height:20px;width:{cells}ch;\
-         overflow:hidden;color:{};background:{}",
-        s.fg, s.bg
-    ));
+    // Plain inline span: the row div fixes the height, so backgrounds meet between rows.
+    out.push_str(&format!("<span style=\"color:{};background:{}", s.fg, s.bg));
     if s.bold {
         out.push_str(";font-weight:700");
     }
@@ -119,7 +122,7 @@ pub fn buffer_to_html(buf: &Buffer, title: &str) -> String {
     let area = buf.area;
     let mut body = String::new();
     for y in area.top()..area.bottom() {
-        body.push_str("<div class=\"r\">");
+        body.push_str("<div style=\"height:20px;line-height:20px;white-space:pre\">");
         let mut cur: Option<RunStyle> = None;
         let mut text = String::new();
         let mut cells = 0u16;
@@ -152,7 +155,8 @@ pub fn buffer_to_html(buf: &Buffer, title: &str) -> String {
             x += w;
         }
         flush(&mut body, &cur, &text, cells);
-        body.push_str("</div>\n");
+        // No newline between rows: inside <pre> it would add an empty line.
+        body.push_str("</div>");
     }
     let mut t = String::new();
     escape(title, &mut t);
@@ -165,8 +169,8 @@ pub fn buffer_to_html(buf: &Buffer, title: &str) -> String {
          body{{margin:0;background:#0f1218}}\n\
          pre{{margin:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;\
          letter-spacing:0;font-variant-ligatures:none;color:{};background:{}}}\n\
-         .r{{height:20px;white-space:pre}}\n\
-         </style>\n</head>\n<body>\n<pre style=\"width:{}ch\">\n{}</pre>\n</body>\n</html>\n",
+         .c{{display:inline-block;width:1ch}}\n\
+         </style>\n</head>\n<body>\n<pre style=\"width:{}ch\">{}</pre>\n</body>\n</html>\n",
         hex(TEXT),
         hex(BG_PANE),
         area.width,
@@ -187,17 +191,19 @@ mod tests {
         b.set_string(0, 0, "a<b", Style::new().fg(ACCENT).bg(BG_BAR).add_modifier(Modifier::BOLD));
         b.set_string(3, 0, "世", Style::new().fg(Color::Indexed(196)));
         b.set_string(0, 1, "x", Style::new().add_modifier(Modifier::REVERSED));
+        b.set_string(2, 1, "─", Style::new());
         let html = buffer_to_html(&b, "t & t");
         assert!(html.contains("<title>t &amp; t</title>"));
         assert!(html.contains("color:#7ab86b;background:#14181f;font-weight:700\">a&lt;b</span>"));
         // Wide char: one span, 2 cells, xterm cube red.
-        assert!(html.contains("width:2ch;overflow:hidden;color:#ff0000"));
+        assert!(html.contains("<span style=\"color:#ff0000"));
         assert!(html.contains(">世</span>"));
         // Reversed Reset/Reset swaps TEXT and BG_PANE.
         assert!(html.contains("color:#1a1f29;background:#d3d8df"));
         assert!(html.contains("JetBrains+Mono:wght@400;500;700&amp;display=swap"));
         assert!(html.contains("font-size:13px;line-height:20px"));
-        assert_eq!(html.matches("class=\"r\"").count(), 2);
+        assert_eq!(html.matches("<div style=\"height:20px;line-height:20px;white-space:pre\">").count(), 2);
+        assert!(html.contains("<span class=\"c\">─</span>"));
     }
 
     #[test]
