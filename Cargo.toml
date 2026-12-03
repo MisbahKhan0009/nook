@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/nook"]
+members = ["crates/nook", "crates/nook-games"]
 resolver = "2"
 
 [profile.release]
