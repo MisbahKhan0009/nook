@@ -67,6 +67,8 @@ fn draw_all(buf: &mut Buffer, root: std::path::PathBuf) {
 
 #[test]
 fn full_screen_184x45_snapshot() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("src")).unwrap();
     std::fs::write(dir.path().join("README.md"), "x").unwrap();
@@ -110,6 +112,8 @@ fn full_screen_184x45_snapshot() {
 
 #[test]
 fn small_120x34_keeps_both_bars_intact() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let dir = tempfile::tempdir().unwrap();
     let mut buf = Buffer::empty(Rect::new(0, 0, 120, 34));
     let a = buf.area;
@@ -137,6 +141,8 @@ fn draw_all_narrow(buf: &mut Buffer, root: std::path::PathBuf) {
 
 #[test]
 fn top_bar_drops_items_in_order_and_reports_tab_hits() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let m = top_model();
     let mut wide = Buffer::empty(Rect::new(0, 0, 184, 1));
     let hits = top_bar(&mut wide, Rect::new(0, 0, 184, 1), &m);
@@ -174,6 +180,8 @@ fn top_bar_drops_items_in_order_and_reports_tab_hits() {
 
 #[test]
 fn bottom_bar_drops_hints_from_the_end() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let m = bottom_model();
     let mut b = Buffer::empty(Rect::new(0, 0, 120, 1));
     bottom_bar(&mut b, Rect::new(0, 0, 120, 1), &m);
@@ -190,6 +198,8 @@ fn bottom_bar_drops_hints_from_the_end() {
 
 #[test]
 fn side_panel_skips_sections_that_do_not_fit() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let mut b = Buffer::empty(Rect::new(0, 0, 40, 7));
     side_panel(&mut b, Rect::new(0, 0, 40, 7), &SidePanelModel::default());
     let all: String = (0..7).map(|y| line(&b, y)).collect();
@@ -250,6 +260,8 @@ fn bottom_bar_notify_item_and_hit_rect() {
 
 #[test]
 fn top_bar_spans_color_the_note() {
+    let _l = ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    crate::glyphs::set_ascii(false);
     let mut m = top_model();
     m.active = 3;
     let a = Rect::new(0, 0, 150, 1);

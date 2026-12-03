@@ -11,11 +11,16 @@ pub mod draw;
 pub mod fmt;
 pub mod glyph_ext;
 pub mod gitinfo;
+pub mod folders;
 pub mod headers;
+pub mod launcher;
 pub mod mcp;
+pub mod repos;
 pub mod review;
+pub mod screen_bar;
 pub mod side_panel;
 pub mod snapshot;
+pub mod time;
 pub mod toast;
 
 #[cfg(test)]
@@ -46,3 +51,13 @@ pub use bg::{BgView, OutputView, ProcState, ProcView, bg_hints, bg_screen, peek_
 pub use review::{CommitView, DiffKind, DiffRow, FileView, NoteView, ReviewView, review_header_hints, review_hints, review_screen};
 #[allow(unused_imports)]
 pub use toast::{ToastKind, ToastView, toasts};
+#[allow(unused_imports)]
+pub use folders::{FolderView, folder_browser, folder_hints};
+#[allow(unused_imports)]
+pub use launcher::{LauncherView, RecentRow, launcher_hints, launcher_screen};
+#[allow(unused_imports)]
+pub use repos::{FormView, RepoRow, ReposFocus, ReposView, SelectedView, Tone, repos_hints, repos_screen};
+#[allow(unused_imports)]
+pub use screen_bar::{ScreenTopBar, screen_top_bar};
+#[allow(unused_imports)]
+pub use time::{CalDay, DayBar, MonthCal, MonthStats, ProjectRow, TimeMode, TimeView, TodayView, time_hints, time_screen};
