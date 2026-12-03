@@ -59,7 +59,7 @@ fn draw_all(buf: &mut Buffer, root: std::path::PathBuf) {
     side_panel(
         buf,
         Rect { x: a.width - 40, y: 1, width: 40, height: body_h },
-        &SidePanelModel { git_branch: Some("feat/workspace-ui".into()) },
+        &SidePanelModel { git_branch: Some("feat/workspace-ui".into()), ..Default::default() },
     );
     bottom_bar(buf, bottom, &bottom_model());
 }
@@ -78,9 +78,10 @@ fn full_screen_184x45_snapshot() {
     assert!(line(&buf, 1).contains("CLAUDE CODE"));
     assert!(line(&buf, 2).contains("▸ src"));
     assert!(line(&buf, 1).contains("USAGE"));
-    assert!(line(&buf, 4).contains("LIMITS"));
-    assert!(line(&buf, 4).contains("┃ = pace"));
-    assert!(line(&buf, 10).contains("feat/workspace-ui"));
+    // Section bodies are padded with blank rows, so find the header rows.
+    let limits = (1..44).find(|&y| line(&buf, y).contains("LIMITS")).expect("LIMITS header");
+    assert!(line(&buf, limits).contains("┃ = pace"));
+    assert!((limits + 1..44).any(|y| line(&buf, y).contains("feat/workspace-ui")));
     assert!(line(&buf, 44).contains(" CLAUDE "));
     assert!(line(&buf, 44).contains("^P palette"));
     // Mode badge: accent background, bar-colored bold text.
@@ -89,8 +90,8 @@ fn full_screen_184x45_snapshot() {
     assert_eq!(buf[(badge, 44)].fg, BG_BAR);
     // Section header rows are LINE with TEXT_2 text; no MUTED on LINE.
     for x in 145..184 {
-        assert_ne!(buf[(x, 4)].fg, MUTED);
-        assert_eq!(buf[(x, 4)].bg, LINE);
+        assert_ne!(buf[(x, limits)].fg, MUTED);
+        assert_eq!(buf[(x, limits)].bg, LINE);
     }
     // Borders: explorer's right edge and the side panel's left edge.
     assert_eq!(buf[(33, 20)].symbol(), "│");

@@ -9,9 +9,11 @@ mod capture;
 mod config;
 mod explorer;
 mod glyphs;
+mod ingest;
 mod input;
 mod paths;
 mod pty;
+mod setup;
 mod spike;
 mod sysstats;
 mod theme;
@@ -48,6 +50,10 @@ enum Cmd {
     },
     /// Called by Claude Code's statusLine. Records the JSON and prints a short line.
     Statusline,
+    /// Add nook's hooks and statusLine to ~/.claude/settings.json (merges, backs it up first).
+    Setup,
+    /// Remove nook's hooks and statusLine from ~/.claude/settings.json (restores yours).
+    Uninstall,
     /// Phase 0 spike tools.
     Spike {
         #[command(subcommand)]
@@ -121,6 +127,8 @@ fn main() {
             capture::statusline();
             Ok(())
         }
+        Some(Cmd::Setup) => setup::setup(),
+        Some(Cmd::Uninstall) => setup::uninstall(),
         Some(Cmd::Spike { cmd }) => match cmd {
             SpikeCmd::Install { force_statusline } => spike::settings::install(force_statusline),
             SpikeCmd::Uninstall => spike::settings::uninstall(),
@@ -177,6 +185,8 @@ mod tests {
             _ => panic!("expected hook"),
         }
         assert!(matches!(parse(&["statusline"]).cmd, Some(Cmd::Statusline)));
+        assert!(matches!(parse(&["setup"]).cmd, Some(Cmd::Setup)));
+        assert!(matches!(parse(&["uninstall"]).cmd, Some(Cmd::Uninstall)));
         assert!(matches!(
             parse(&["spike", "install", "--force-statusline"]).cmd,
             Some(Cmd::Spike { cmd: SpikeCmd::Install { force_statusline: true } })

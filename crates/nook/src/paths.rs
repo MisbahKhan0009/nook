@@ -10,6 +10,43 @@ pub fn spike_dir() -> PathBuf {
     nook_dir().join("spike")
 }
 
+/// `~/.nook/sessions`, one folder per nook pane.
+pub fn sessions_dir() -> PathBuf {
+    nook_dir().join("sessions")
+}
+
+/// `~/.nook/sessions/<id>`
+pub fn session_dir(id: &str) -> PathBuf {
+    sessions_dir().join(id)
+}
+
+/// `~/.nook/statusline-prev.json`: the user's own statusLine, saved by `nook setup`.
+pub fn statusline_prev() -> PathBuf {
+    nook_dir().join("statusline-prev.json")
+}
+
+/// The pane id from `NOOK_PANE_ID`, if it is safe to use as a folder name.
+pub fn pane_id_from_env() -> Option<String> {
+    valid_pane_id(&std::env::var("NOOK_PANE_ID").ok()?)
+}
+
+/// 1..=64 chars of `[A-Za-z0-9_-]`; anything else could escape the sessions folder.
+pub fn valid_pane_id(id: &str) -> Option<String> {
+    let ok = (1..=64).contains(&id.len())
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    ok.then(|| id.to_string())
+}
+
+/// A fresh pane id: hex of the process id and the clock in nanoseconds.
+#[allow(dead_code)]
+pub fn new_pane_id() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("{:x}-{:x}", std::process::id(), nanos)
+}
+
 /// `~/.claude/settings.json`
 pub fn claude_settings() -> PathBuf {
     home().join(".claude").join("settings.json")
@@ -30,4 +67,21 @@ pub fn self_command() -> String {
     // canonicalize on Windows yields a \\?\ prefix; strip it.
     let exe = exe.strip_prefix(r"\\?\").unwrap_or(&exe).replace('\\', "/");
     format!("\"{exe}\"")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pane_id_validation() {
+        assert!(valid_pane_id("a1b2-C_3").is_some());
+        assert!(valid_pane_id("").is_none());
+        assert!(valid_pane_id("..").is_none());
+        assert!(valid_pane_id("a/b").is_none());
+        assert!(valid_pane_id("a\\b").is_none());
+        assert!(valid_pane_id(&"a".repeat(65)).is_none());
+        assert!(valid_pane_id(&"a".repeat(64)).is_some());
+        assert!(valid_pane_id(&new_pane_id()).is_some());
+    }
 }

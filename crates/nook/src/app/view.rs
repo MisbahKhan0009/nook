@@ -39,7 +39,7 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
     }
     draw_center(app, buf);
     if let Some(r) = l.side {
-        side_panel(buf, r, &SidePanelModel { git_branch: app.git_branch.clone() });
+        side_panel(buf, r, &SidePanelModel { git_branch: app.git_branch.clone(), ..Default::default() });
     }
     bottom_bar(buf, l.bottom, &bottom_model(app));
 
