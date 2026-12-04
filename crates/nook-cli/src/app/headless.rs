@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn fixtures_fill_the_side_panel() {
         let d = project();
-        let fx = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+        let fx = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("nook-core").join("tests").join("fixtures");
         let all = text(&render(Screen::Workspace, 184, 45, d.path(), Some(&fx)).unwrap()).join("
 ");
         assert!(all.contains("opus 5.5") && all.contains("session 2m"), "{all}");

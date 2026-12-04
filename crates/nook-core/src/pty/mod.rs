@@ -1,4 +1,4 @@
-//! A program running in a pseudo terminal, drawn as a ratatui widget.
+//! A program running in a pseudo terminal, with its screen kept in a `vt100` parser.
 //!
 //! `PtyPane` owns the PTY, the child process and a `vt100` parser. A reader thread feeds
 //! output into the parser, answers terminal queries (ConPTY waits for a cursor reply
@@ -18,10 +18,6 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
-use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
-use ratatui::widgets::Widget;
-use tui_term::widget::{Cursor, PseudoTerminal};
 use vt100::{MouseProtocolEncoding, MouseProtocolMode};
 
 pub const SCROLLBACK: usize = 5_000;
@@ -198,11 +194,10 @@ impl PtyPane {
         self.size
     }
 
-    /// Draw the screen into `area`. The widget's own cursor is hidden: the app places the
-    /// real one using [`cursor`](Self::cursor).
-    pub fn render(&self, area: Rect, buf: &mut Buffer) {
+    /// Run `f` on the current screen with the parser locked.
+    pub fn with_screen<R>(&self, f: impl FnOnce(&vt100::Screen) -> R) -> R {
         let p = lock(&self.parser);
-        PseudoTerminal::new(p.screen()).cursor(Cursor::default().visibility(false)).render(area, buf);
+        f(p.screen())
     }
 
     /// Text of every visible row (as drawn, scrollback included), for matching on screen.
@@ -211,18 +206,6 @@ impl PtyPane {
         let s = p.screen();
         let (_, cols) = s.size();
         s.rows(0, cols).collect()
-    }
-
-    /// Absolute cursor position inside `area`, when the program shows its cursor and we
-    /// are not scrolled back.
-    pub fn cursor(&self, area: Rect) -> Option<(u16, u16)> {
-        let p = lock(&self.parser);
-        let s = p.screen();
-        if s.hide_cursor() || s.scrollback() != 0 {
-            return None;
-        }
-        let (row, col) = s.cursor_position();
-        (col < area.width && row < area.height).then(|| (area.x + col, area.y + row))
     }
 
     /// `Some(exit code)` once the child has ended.

@@ -9,6 +9,7 @@ use super::{App, chips, side_model};
 use super::keys::Focus;
 use super::tabs::Tab;
 use crate::glyphs;
+use crate::pty_view::PtyView;
 use crate::theme::*;
 use crate::ui::draw::{fill, put, st, truncate, width};
 use crate::ui::{

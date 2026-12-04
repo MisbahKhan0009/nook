@@ -392,7 +392,7 @@ mod tests {
     /// and carry the fields later phases rely on.
     #[test]
     fn report_from_committed_fixtures() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("nook-core").join("tests").join("fixtures");
         let md = build_report(&dir, None).unwrap();
         assert!(md.contains("Official limit fields present: YES"));
         assert!(md.contains("`rate_limits.five_hour.resets_at`"));

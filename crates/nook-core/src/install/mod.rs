@@ -7,7 +7,7 @@
 #![allow(dead_code, unused_imports)]
 
 pub mod cli;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod fake;
 pub mod profile;
 #[cfg(windows)]

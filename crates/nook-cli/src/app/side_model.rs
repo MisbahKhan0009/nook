@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn fixtures_map_to_real_values() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("nook-core").join("tests").join("fixtures");
         let st = from_fixture_dir(&dir);
         let now = st.five_hour.as_ref().unwrap().resets_at - 3600;
         let m = build(Some(&st), None, None, None, &Config::default(), now, utc());

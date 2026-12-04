@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use crate::install::system::System;
-use crate::theme::{ACCENT, BG_BAR, BG_PANE, DANGER, INFO, MUTED, SELECT, TEXT, TEXT_2, WARN, hex};
+use crate::palette::{ACCENT, BG_BAR, BG_PANE, DANGER, INFO, MUTED, SELECT, TEXT, TEXT_2, WARN, hex};
 
 /// `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\nook\nook.json`
 pub fn fragment_path(sys: &dyn System) -> PathBuf {

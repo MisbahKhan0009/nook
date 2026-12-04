@@ -6,32 +6,22 @@
 
 mod app;
 mod bench;
-mod bg;
-mod capture;
-mod config;
 mod explorer;
-mod folders;
-mod github;
 mod glyphs;
-mod ingest;
 mod input;
-mod install;
-mod music;
-mod notify;
-mod paths;
-mod pty;
-mod recent;
-mod review;
+mod pty_view;
 mod screens;
-mod setup;
 mod spike;
-mod sysstats;
 mod theme;
-mod timelog;
 mod ui;
 mod wizard;
 
 use std::path::PathBuf;
+
+pub(crate) use nook_core::{
+    bg, capture, config, folders, github, ingest, install, music, notify, paths, pty, recent, review, setup,
+    sysstats, timelog,
+};
 
 use clap::{Parser, Subcommand};
 

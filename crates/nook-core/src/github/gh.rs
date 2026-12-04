@@ -135,7 +135,7 @@ pub fn run_streaming(
     Ok(child.wait()?.code().unwrap_or(-1))
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod fake {
     use super::*;
     use std::sync::Mutex;
