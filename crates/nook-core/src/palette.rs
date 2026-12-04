@@ -22,6 +22,24 @@ pub const DIFF_ADD_BG: Rgb = (0x1F, 0x2A, 0x24);
 /// Line numbers on changed diff rows.
 pub const LINE_NO: Rgb = (0x9A, 0xA2, 0xAE);
 
+/// Per-channel average of two colours.
+pub fn mix(a: Rgb, b: Rgb) -> Rgb {
+    let avg = |x: u8, y: u8| ((u16::from(x) + u16::from(y)) / 2) as u8;
+    (avg(a.0, b.0), avg(a.1, b.1), avg(a.2, b.2))
+}
+
+/// The 16 ANSI colours of the `nook` Windows Terminal scheme (see `install::steps::fragment`):
+/// black, red, green, yellow, blue, purple, cyan, white, then the bright row. The palette has
+/// one bright colour per hue, so the bright slots reuse the base hue.
+pub fn ansi16() -> [Rgb; 16] {
+    let purple = mix(INFO, DANGER);
+    let cyan = mix(INFO, ACCENT);
+    [
+        BG_BAR, DANGER, ACCENT, WARN, INFO, purple, cyan, TEXT_2, //
+        MUTED, DANGER, ACCENT, WARN, INFO, purple, cyan, TEXT,
+    ]
+}
+
 /// `#rrggbb`, lowercase.
 pub fn hex(c: Rgb) -> String {
     format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2)

@@ -1,6 +1,7 @@
-# Builds nook-cli.exe on Windows for every push and pull request, and runs the tests.
-# The exe is uploaded as the `nook-windows-x64` artifact of each run.
-# Pushing a tag like `v0.1.0` also attaches nook-cli.exe to a GitHub release.
+# Builds nook.exe (the window) and nook-cli.exe (the terminal UI) on Windows for every push and
+# pull request, and runs the tests.
+# Both exes are uploaded as the `nook-windows-x64` artifact of each run.
+# Pushing a tag like `v0.1.0` also attaches both to a GitHub release.
 
 name: build
 
@@ -19,18 +20,20 @@ env:
 
 jobs:
   build:
-    name: build nook-cli.exe
+    name: build nook.exe and nook-cli.exe
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build release exe
-        run: cargo build --release --locked -p nook-cli
+        run: cargo build --release --locked -p nook-cli -p nook-app
       - uses: actions/upload-artifact@v4
         with:
           name: nook-windows-x64
-          path: target/release/nook-cli.exe
+          path: |
+            target/release/nook.exe
+            target/release/nook-cli.exe
           if-no-files-found: error
 
   test:
@@ -54,9 +57,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: nook-windows-x64
-      - name: Create release with nook-cli.exe
+      - name: Create release with nook.exe and nook-cli.exe
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" nook-cli.exe
+          gh release create "$GITHUB_REF_NAME" nook.exe nook-cli.exe
           --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
