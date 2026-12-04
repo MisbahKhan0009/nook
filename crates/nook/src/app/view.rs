@@ -33,7 +33,9 @@ pub fn draw(app: &mut App, buf: &mut Buffer) -> Option<(u16, u16)> {
         tabs: Tab::ALL.iter().map(|t| TabItem { label: t.label().into(), badge: app.badge(*t) }).collect(),
         active: app.tab.index(),
         stats: app.stats.clone(),
-        note: Some(app.tab_header_right(app.tab)).filter(|n| app.tab.full_screen() && !n.is_empty()),
+        // Fun's note (music title, save folder) belongs to the bottom bar, as in the design.
+        note: Some(app.tab_header_right(app.tab))
+            .filter(|n| app.tab.full_screen() && app.tab != Tab::Fun && !n.is_empty()),
         clock: chrono::Local::now().format("%H:%M").to_string(),
     };
     let spans = (app.tab == Tab::Review).then(|| review_spans(app));
