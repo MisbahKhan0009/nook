@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: background</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .list { width: 440px; flex-shrink: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--bg-pane); }
+  .proc { display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .proc:hover { background: #20262f; }
+  .proc.sel { background: var(--line); box-shadow: inset 2px 0 0 var(--accent); }
+  .proc .dot { margin-top: 7px; }
+  .pm { flex: 1; min-width: 0; }
+  .pt { display: flex; align-items: center; gap: 8px; height: 22px; }
+  .pc { color: var(--text); font-weight: 500; }
+  .port { margin-left: auto; font: 600 12px/18px var(--mono); padding: 0 7px; border-radius: 9px; background: var(--bg-bar); border: 1px solid var(--accent-dim); color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .ps { font-size: 12px; color: var(--text-2); }
+  .pk { font-size: 12px; margin-top: 2px; }
+  .exit { color: var(--text-2); font-family: var(--mono); font-size: 12px; }
+  .exit.bad { color: var(--danger); }
+  .foot { margin-top: auto; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .out-tb { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); position: relative; }
+  .out-tb .sep { width: 1px; height: 20px; background: var(--line); }
+  .follow { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); padding-right: 4px; }
+  .srch { width: 220px; }
+  .srch .cnt { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .out { flex: 1; margin: 12px 14px 8px; padding: 10px 14px; position: relative; overflow: hidden; font-size: 13px; line-height: 21px; white-space: pre; min-height: 0; }
+  .out mark { background: #5c4a2c; color: #f3dfbd; border-radius: 2px; padding: 0 1px; }
+  .caret { display: inline-block; width: 7px; height: 14px; background: var(--accent); vertical-align: -2px; }
+  .sub { display: flex; align-items: center; gap: 12px; padding: 0 14px 10px; color: var(--muted); font-size: 12px; }
+  .pop { width: 300px; right: 14px; top: 46px; padding: 12px 14px; border-radius: 6px; }
+  .pop::before { content: ""; position: absolute; top: -6px; right: 28px; width: 10px; height: 10px; background: #1f252f; border-left: 1px solid var(--select); border-top: 1px solid var(--select); transform: rotate(45deg); }
+  .pop .ttl { font-weight: 600; color: var(--text); }
+  .pop .tree { margin: 8px 0 12px; padding: 6px 8px; font: 12px/18px var(--mono); color: var(--text-2); }
+  .pop .acts { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn.dangerfill { background: var(--danger); border-color: var(--danger); color: #2a1210; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab on"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">4</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <div class="list">
+      <div class="ph on"><span class="label">Background</span><span class="meta">· 2 running · 1 failed</span><span class="grow"></span>
+        <span class="icon-btn" title="Show finished (Ctrl+H)"><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></span>
+        <span class="icon-btn" title="Clear finished"><svg class="i" style="width:14px;height:14px"><use href="#i-trash"/></svg></span>
+      </div>
+      <div style="padding:8px 14px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)">Processes Claude started this session</div>
+<div class="proc sel"><span class="dot"></span><div class="pm"><div class="pt"><span class="pc mono">npm run dev</span><span class="port">:3000</span></div><div class="ps"><span class="acc">running</span><span class="muted"> · 12:41</span></div><div class="pk muted">pid 18244 · started 20:01</div></div></div><div class="proc"><span class="dot"></span><div class="pm"><div class="pt"><span class="pc mono">docker compose up</span><span class="port">:8080</span></div><div class="ps"><span class="acc">running</span><span class="muted"> · 12:36</span></div><div class="pk muted">pid 17102 · 3 containers</div></div></div><div class="proc"><span class="dot danger"></span><div class="pm"><div class="pt"><span class="pc mono">pytest -x</span></div><div class="ps"><span class="dng">failed</span><span class="muted"> · 0:14</span> · <span class="exit bad">exit 1</span></div><div class="pk muted">pid 19877 · 20:12 · 1 failed, 41 passed</div></div></div><div class="proc"><span class="dot off"></span><div class="pm"><div class="pt"><span class="pc mono">npm run build</span></div><div class="ps"><span class="muted">exited</span><span class="muted"> · 0:52</span> · <span class="exit ">exit 0</span></div><div class="pk muted">pid 18530 · 20:05</div></div></div><div class="proc"><span class="dot off"></span><div class="pm"><div class="pt"><span class="pc mono">eslint --fix src</span></div><div class="ps"><span class="muted">exited</span><span class="muted"> · 0:09</span> · <span class="exit ">exit 0</span></div><div class="pk muted">pid 18611 · 20:06</div></div></div>      <div class="foot">Shown the moment Claude runs a command in the background. Nothing runs hidden. Logs kept 7 days.</div>
+    </div>
+
+    <div class="main" style="position:relative">
+      <div class="ph"><span class="dot" style="margin-right:2px"></span><span class="mono" style="font-weight:500;color:var(--text)">npm run dev</span><span class="meta">· pid 18244 · 12:41 · port 3000</span><span class="grow"></span></div>
+      <div class="out-tb">
+        <span class="follow" title="Follow output (F)"><span class="toggle on"></span>Follow</span>
+        <span class="sep"></span>
+        <div class="input srch" style="height:28px"><svg class="i" style="width:14px;height:14px"><use href="#i-search"/></svg><span style="color:var(--text)">deadline</span><span class="cnt">1 of 9</span></div>
+        <span class="icon-btn" title="Previous match (Shift+Enter)"><svg class="i" style="width:14px;height:14px"><use href="#i-chev-l"/></svg></span>
+        <span class="icon-btn" title="Next match (Enter)" style="transform:rotate(180deg)"><svg class="i" style="width:14px;height:14px"><use href="#i-chev-l"/></svg></span>
+        <span class="sep"></span>
+        <span class="btn sm" title="Copy output (Ctrl+Shift+C)"><svg class="i" style="width:14px;height:14px"><use href="#i-copy"/></svg>Copy</span>
+        <span class="btn sm" title="Paste output into Claude's input, not sent (S)"><svg class="i" style="width:14px;height:14px"><use href="#i-send"/></svg>Send to Claude</span>
+        <span class="btn sm" title="Open http://localhost:3000 in your browser"><svg class="i" style="width:14px;height:14px"><use href="#i-external"/></svg>Open :3000</span>
+        <span style="flex:1"></span>
+        <span class="btn sm danger" title="Kill process tree (K)" style="border-color:var(--danger)"><svg class="i" style="width:14px;height:14px"><use href="#i-stop"/></svg>Kill</span>
+        <div class="menu pop"><div class="ttl">Kill process tree?</div>
+          <div class="tree inset"><span class="t2">npm run dev</span> <span class="muted">and 3 children</span><br><span class="muted">├ </span>node nuxt dev<br><span class="muted">├ </span>esbuild --service<br><span class="muted">└ </span>node vite-node</div>
+          <div class="acts"><span class="btn sm">Cancel</span><span class="btn sm dangerfill">Kill</span></div></div>
+      </div>
+      <div class="out inset mono"><div><span class="muted">20:01:52</span>  <span class="t2">Nuxt 3.15 with Nitro</span></div><div><span class="muted">20:01:53</span>  <span class="info">➜ Local:   http://localhost:3000/</span></div><div><span class="muted">20:01:53</span>  <span class="t2">➜ Network: use --host to expose</span></div><div><span class="muted">20:01:55</span>  <span class="acc">✔ Vite client built in 812ms</span></div><div><span class="muted">20:01:56</span>  <span class="acc">✔ Nitro server built in 1104ms</span></div><div><span class="muted">20:04:20</span>  <span class="t2">[vite] hmr update /src/components/FundTable.vue</span></div><div><span class="muted">20:06:41</span>  <span class="t2">[vite] hmr update /src/composables/useRouteQuery.ts</span></div><div><span class="muted">20:09:14</span>  <span class="t2">[vite] hmr update /src/components/FundTable.vue</span></div><div><span class="muted">20:09:40</span>  <span class="t2">[vite] page reload src/composables/useRouteQuery.ts</span></div><div><span class="muted">20:10:02</span>  <span class="warn">WARN [Vue warn]: Extraneous non-props attributes (class)</span></div><div><span class="muted">20:10:02</span>  <span class="warn">  passed to DeadlineChip</span></div><div><span class="muted">20:12:31</span>  <span class="t2">[vite] hmr update /src/components/DeadlineChip.vue</span></div><div><span class="muted">20:12:58</span>  <span class="t2"><span class="muted">GET</span> /api/funds <span class="acc">200</span> 36ms</span></div><div><span class="muted">20:13:20</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=all <span class="acc">200</span> 33ms</span></div><div><span class="muted">20:13:41</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=30d <span class="acc">200</span> 41ms</span></div><div><span class="muted">20:13:44</span>  <span class="t2"><span class="muted">GET</span> /api/funds/meta <span class="acc">200</span> 12ms</span></div><div><span class="muted">20:13:58</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=30d <span class="acc">200</span> 41ms</span></div><div><span class="muted">20:14:02</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=7d <span class="acc">200</span> 38ms</span></div><div><span class="muted">20:14:06</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=7d <span class="acc">200</span> 38ms</span></div><div><span class="muted">20:14:09</span>  <span class="t2"><span class="muted">GET</span> /api/health <span class="acc">200</span> 4ms</span></div><div><span class="muted">20:14:15</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=7d <span class="acc">200</span> 35ms</span></div><div><span class="muted">20:14:21</span>  <span class="t2">[vite] hmr update /src/components/DeadlineChip.vue</span></div><div><span class="muted">20:14:33</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=all <span class="acc">200</span> 31ms</span></div><div><span class="muted">20:14:40</span>  <span class="t2"><span class="muted">GET</span> /api/funds/meta <span class="acc">200</span> 11ms</span></div><div><span class="muted">20:14:52</span>  <span class="t2">[vite] hmr update /src/components/FundTable.vue</span></div><div><span class="muted">20:15:03</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=30d <span class="acc">200</span> 39ms</span></div><div><span class="muted">20:15:10</span>  <span class="t2"><span class="muted">GET</span> /api/health <span class="acc">200</span> 3ms</span></div><div><span class="muted">20:15:18</span>  <span class="t2"><span class="muted">GET</span> /api/funds?<mark>deadline</mark>=7d <span class="acc">200</span> 37ms</span></div><div><span class="muted">20:15:30</span>  <span class="t2">[vite] page reload src/composables/useFunds.ts</span></div><div><span class="muted">20:15:31</span>  <span class="t2"><span class="muted">GET</span> /api/funds <span class="acc">200</span> 34ms</span></div><div><span class="muted">20:15:58</span>  <span class="caret"></span></div><div class="scroll-v" style="top:10px;height:300px"></div></div>
+      <div class="sub"><span>29 lines · 2.8 kB</span><span style="flex:1"></span><span>Selected text can be sent to Claude too: select, then Send to Claude</span></div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>2 processes running</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i"><use href="#i-music"/></svg>Nils Frahm · Says</span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: fun</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .games { flex: 1; overflow: hidden; padding-bottom: 6px; }
+  .games .grp { height: 30px; display: flex; align-items: flex-end; padding: 0 14px 4px; }
+  .games .row { height: 24px; }
+  .games .row.sel .rec { color: var(--text-2); }
+  .rec { margin-left: auto; font: 11px var(--mono); color: var(--muted); }
+  .sv { width: 14px; display: inline-grid; place-items: center; flex-shrink: 0; }
+  .sv svg.i { width: 12px; height: 12px; color: var(--accent); }
+  .legend-b { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; gap: 14px; align-items: center; }
+  .legend-b svg.i { width: 12px; height: 12px; color: var(--accent); vertical-align: -2px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--select); border-radius: 4px; overflow: hidden; height: 28px; }
+  .seg span { padding: 0 12px; display: inline-flex; align-items: center; color: var(--muted); background: var(--bg-bar); border-left: 1px solid var(--select); }
+  .seg span:first-child { border-left: 0; }
+  .seg span.on { background: var(--line); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  .ctl { height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .ctl .lbl { color: var(--muted); font-size: 12px; margin-right: -4px; }
+  .ctl .sp { flex: 1; }
+
+  .stage { flex: 1; display: flex; justify-content: center; align-items: center; gap: 36px; padding: 0 24px; }
+  .boardwrap { display: grid; grid-template-columns: 22px 448px; grid-template-rows: 448px 22px; }
+  .ranks, .files { display: grid; color: var(--muted); font: 12px var(--mono); }
+  .ranks { grid-template-rows: repeat(8, 56px); justify-items: start; align-items: center; }
+  .files { grid-column: 2; grid-template-columns: repeat(8, 56px); justify-items: center; align-items: end; padding-bottom: 2px; }
+  .board { display: grid; grid-template-columns: repeat(8, 56px); grid-template-rows: repeat(8, 56px); border: 1px solid var(--select); border-radius: 4px; width: 450px; height: 450px; margin: -1px; overflow: hidden; }
+  .sq { position: relative; display: grid; place-items: center; font: 36px/1 var(--mono); font-family: "Segoe UI Symbol", "Cascadia Mono", var(--mono); }
+  .sq.l { background: var(--select); }
+  .sq.d { background: var(--bg-bar); }
+  .sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(212,163,90,.30); }
+  .sq.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+  .sq span { position: relative; }
+  .sq .w { color: var(--text); }
+  .sq .b { color: var(--accent); }
+
+  .side { width: 276px; height: 450px; display: flex; flex-direction: column; gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 4px; background: var(--bg-bar); }
+  .turn { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .turn .who { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .think { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--select); border-top-color: var(--accent); flex-shrink: 0; }
+  .pgn { display: grid; grid-template-columns: 34px 1fr 1fr; font: 13px/24px var(--mono); padding: 4px 0; }
+  .pgn div { padding: 0 6px; color: var(--text-2); }
+  .pgn .n { color: var(--muted); text-align: right; padding-right: 8px; }
+  .pgn .hl { background: var(--line); color: var(--text); border-radius: 3px; }
+  .pgn-h { display: flex; align-items: center; padding: 0 12px; height: 32px; border-bottom: 1px solid var(--line); }
+  .cap { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; font: 13px var(--mono); color: var(--text-2); }
+
+  .stat { display: flex; gap: 0; }
+  .stat div { flex: 1; padding: 10px 14px; border-right: 1px solid var(--line); }
+  .stat div:last-child { border-right: 0; }
+  .stat b { display: block; font: 600 18px/22px var(--mono); color: var(--text); }
+  .stat .k { color: var(--muted); font-size: 12px; }
+
+  .art { width: 64px; height: 64px; border-radius: 4px; background: var(--line); border: 1px solid var(--select); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
+  .art svg.i { width: 26px; height: 26px; }
+  .tr { display: flex; gap: 12px; align-items: center; }
+  .tr .t { font-weight: 600; font-size: 14px; color: var(--text); }
+  .ctrl { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 12px 0 10px; }
+  .ctrl .icon-btn { width: 32px; height: 32px; color: var(--text-2); }
+  .ctrl .icon-btn.big { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #12200e; }
+  .ctrl .icon-btn.big:hover { background: var(--accent); }
+  .ctrl .icon-btn.big svg.i { width: 18px; height: 18px; fill: #12200e; }
+  .ctrl .icon-btn.on { color: var(--accent); }
+  .time { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
+  .vol { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .vol .meter { flex: 1; }
+  .vol .knob { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); }
+  .viz { display: flex; align-items: flex-end; gap: 3px; height: 54px; padding: 10px 12px 0; }
+  .viz i { flex: 1; background: var(--accent-dim); border-radius: 1px 1px 0 0; }
+  .viz i.hi { background: var(--accent); }
+  .q .row { height: 28px; padding: 0 12px; }
+  .q .row .n { width: 16px; font: 11px var(--mono); color: var(--muted); }
+  .q .row.sel .n { color: var(--text-2); }
+  .q .row .d { font: 11px var(--mono); color: var(--muted); margin-left: auto; }
+  .q .row.sel .d { color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">4</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab on"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">52 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- Game list -->
+    <div class="sidebar">
+      <div class="ph"><span class="label">Games</span><span class="meta">· 22</span><span class="grow"></span>
+        <span class="icon-btn" title="Search games"><svg class="i"><use href="#i-search"/></svg></span>
+        <span class="icon-btn" title="Hide list (Ctrl+B)"><svg class="i"><use href="#i-sidebar"/></svg></span>
+      </div>
+      <div class="games" id="games"></div>
+      <div class="legend-b"><span><svg class="i"><use href="#i-pin"/></svg> saved game</span><span>W / L record</span></div>
+    </div>
+
+    <!-- Board -->
+    <div class="main">
+      <div class="ph on"><span class="label">Chess</span><span class="meta">· you play white · saved at move 8</span><span class="grow"></span>
+        <span class="icon-btn" title="Flip board (F)"><svg class="i"><use href="#i-refresh"/></svg></span>
+        <span class="icon-btn" title="Game info"><svg class="i"><use href="#i-info"/></svg></span>
+      </div>
+      <div class="ctl">
+        <span class="btn" title="New game (N)"><svg class="i"><use href="#i-plus"/></svg>New game <kbd>N</kbd></span>
+        <span class="lbl">Bot level</span>
+        <span class="seg"><span title="Depth 2">Easy</span><span class="on" title="Depth 4 (D cycles)">Normal</span><span title="Depth 6, up to 3 s a move">Hard</span></span>
+        <span class="sp"></span>
+        <span class="btn" title="Undo last move pair (U)"><svg class="i"><use href="#i-undo"/></svg>Undo <kbd>U</kbd></span>
+        <span class="btn danger" title="Resign this game">Resign</span>
+      </div>
+      <div class="stage">
+        <div class="boardwrap">
+          <div class="ranks" id="ranks"></div>
+          <div class="board" id="board"></div>
+          <div class="files" id="files"></div>
+        </div>
+        <div class="side">
+          <div class="card turn">
+            <div class="who"><span class="dot"></span>Bot to move <span class="muted" style="font-weight:400">· black</span></div>
+            <div class="think"><span class="spin"></span><span>thinking… <span class="muted">depth 4 · 0.6 s</span></span></div>
+          </div>
+          <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+            <div class="pgn-h"><span class="label">Moves</span><span class="grow" style="flex:1"></span><span class="muted" style="font-size:12px">4 / 4</span></div>
+            <div class="pgn">
+              <div class="n">1.</div><div>e4</div><div>e5</div>
+              <div class="n">2.</div><div>Nf3</div><div>Nc6</div>
+              <div class="n">3.</div><div>Bc4</div><div>Bc5</div>
+              <div class="n">4.</div><div class="hl">Nc3</div><div class="muted">…</div>
+            </div>
+            <div style="flex:1"></div>
+            <div style="border-top:1px solid var(--line)">
+              <div class="cap"><span class="muted" style="font-family:var(--ui);font-size:12px">Captured by you</span><span>—</span></div>
+              <div class="cap" style="padding-top:0"><span class="muted" style="font-family:var(--ui);font-size:12px">Captured by bot</span><span>—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Record + music -->
+    <div class="aside" style="display:flex;flex-direction:column">
+      <div class="sec">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Chess record</span><span class="end">normal</span></div>
+        <div class="stat" style="border-top:1px solid var(--line)">
+          <div><b class="acc">3</b><span class="k">wins</span></div>
+          <div><b class="dng">1</b><span class="k">losses</span></div>
+          <div><b>1</b><span class="k">draws</span></div>
+        </div>
+      </div>
+      <div class="sec" style="border-bottom:0;flex:1;display:flex;flex-direction:column">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Music</span>
+          <span class="end"><span class="dot" style="margin-right:6px"></span>playing</span></div>
+        <div style="padding:2px 14px 12px">
+          <div class="seg" style="display:flex;width:100%">
+            <span style="flex:1;justify-content:center" title="Control whatever is playing in Windows (M switches)">Windows media</span>
+            <span class="on" style="flex:1;justify-content:center" title="Play files from music_dir">Local folder</span>
+          </div>
+          <div class="tr" style="margin-top:14px">
+            <div class="art"><svg class="i"><use href="#i-music"/></svg></div>
+            <div style="min-width:0">
+              <div class="t">Paper Boats</div>
+              <div class="t2">Harbor Lanterns</div>
+              <div class="muted" style="font-size:12px">Low Tide Sessions</div>
+            </div>
+          </div>
+          <div class="meter-wrap" style="margin-top:14px"><div class="meter"><i style="width:43%;background:var(--accent)"></i></div></div>
+          <div class="time"><span>1:42</span><span>3:58</span></div>
+          <div class="ctrl">
+            <span class="icon-btn" title="Shuffle"><svg class="i"><use href="#i-shuffle"/></svg></span>
+            <span class="icon-btn" title="Previous"><svg class="i"><use href="#i-prev"/></svg></span>
+            <span class="icon-btn big" title="Pause (Space)"><svg class="i"><use href="#i-pause"/></svg></span>
+            <span class="icon-btn" title="Next"><svg class="i"><use href="#i-next"/></svg></span>
+            <span class="icon-btn on" title="Repeat all"><svg class="i"><use href="#i-refresh"/></svg></span>
+          </div>
+          <div class="vol"><svg class="i"><use href="#i-volume"/></svg>
+            <div class="meter-wrap" style="margin:0;flex:1"><div class="meter"><i style="width:62%;background:var(--text-2)"></i></div><span class="knob" style="left:calc(62% - 7px)"></span></div>
+            <span class="mono" style="font-size:12px;width:30px;text-align:right">62%</span></div>
+        </div>
+        <div class="inset viz" id="viz" style="margin:0 14px;border-radius:4px"></div>
+        <div class="muted" style="font-size:11px;padding:4px 14px 10px">Visualizer: local playback only</div>
+        <div class="ph" style="border-top:1px solid var(--line)"><span class="label">Up next</span><span class="meta">· 12 tracks</span><span class="grow"></span><span class="icon-btn" title="Open folder"><svg class="i"><use href="#i-folder"/></svg></span></div>
+        <div class="q" style="padding:4px 0">
+          <div class="row sel"><span class="n">1</span>Paper Boats<span class="d">3:58</span></div>
+          <div class="row"><span class="n">2</span>Glass Harbour<span class="d">4:21</span></div>
+          <div class="row"><span class="n">3</span>Night Ferry<span class="d">2:47</span></div>
+          <div class="row"><span class="n">4</span>Salt and Cedar<span class="d">5:03</span></div>
+          <div class="row"><span class="n">5</span>Orchard Light<span class="d">3:12</span></div>
+          <div class="row"><span class="n">6</span>Slow Signals<span class="d">4:40</span></div>
+          <div class="row"><span class="n">7</span>Dusk on the Quay<span class="d">3:36</span></div>
+          <div class="row"><span class="n">8</span>Lantern Hour<span class="d">2:58</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>Claude working</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i"><use href="#i-music"/></svg>Paper Boats</span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script>
+  // Game list: [name, record, saved]
+  const groups = [
+    ['Arcade', [['Blocks', '', 1], ['Snake', '', 0], ['2048', '', 1], ['Space shooter', '', 0], ['Asteroids', '', 0], ['Light cycles', '4W 2L', 0]]],
+    ['Board', [['Chess', '3W 1L', 1], ['Checkers', '', 0], ['Connect Four', '9W 3L', 0], ['Reversi', '', 0], ['Gomoku', '', 0], ['Mancala', '', 0], ['Go 9×9', '', 0], ['Sea Battle', '2W 1L', 1]]],
+    ['Puzzle', [['Sokoban', '', 1], ['Nonograms', '', 1], ['Codebreaker', '', 0]]],
+    ['Party', [['Territory', '', 1], ['Ludo', '1W 2L', 0], ['Property tycoon', '', 1], ['Snakes & Ladders', '', 0], ['Typing race', '', 0]]]
+  ];
+  const pin = '<svg class="i"><use href="#i-pin"/></svg>';
+  document.getElementById('games').innerHTML = groups.map(([g, items]) =>
+    `<div class="grp"><span class="label">${g}</span></div>` +
+    items.map(([n, r, s]) => `<div class="row${n === 'Chess' ? ' sel' : ''}"><span>${n}</span><span class="rec">${r}</span><span class="sv"${r ? '' : ' style="margin-left:auto"'}>${s ? pin : ''}</span></div>`).join('')
+  ).join('');
+
+  // Chess: lowercase = black (bot), uppercase = white (you). Position after 4. Nc3.
+  const pos = ['r.bqk.nr', 'pppp.ppp', '..n.....', '..b.p...', '..B.P...', '..N.....', 'PPPP.PPP', 'R.BQK.NR'.replace('N', 'N')];
+  pos[5] = '..N..N..'.replace('N..N', 'N..N');
+  // white knight g1 -> f3 earlier; rebuild row 1 and 3 properly
+  pos[5] = '..N..N..';
+  pos[7] = 'R.BQK..R';
+  const glyph = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
+  const last = new Set(['b1', 'c3']);
+  let html = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const ch = pos[r][c], sq = 'abcdefgh'[c] + (8 - r);
+    const dark = (r + c) % 2 === 1;
+    const piece = ch === '.' ? '' : `<span class="${ch === ch.toUpperCase() ? 'w' : 'b'}">${glyph[ch.toLowerCase()]}</span>`;
+    html += `<div class="sq ${dark ? 'd' : 'l'}${last.has(sq) ? ' last' : ''}${sq === 'd4' ? ' cur' : ''}">${piece}</div>`;
+  }
+  document.getElementById('board').innerHTML = html;
+  document.getElementById('ranks').innerHTML = [8,7,6,5,4,3,2,1].map(n => `<span>${n}</span>`).join('');
+  document.getElementById('files').innerHTML = [...'abcdefgh'].map(n => `<span>${n}</span>`).join('');
+
+  const hs = [30,55,80,62,90,70,45,66,38,52,84,60,40,72,50,34,58,76,44,30,48,64,36,26];
+  document.getElementById('viz').innerHTML = hs.map(h => `<i class="${h > 70 ? 'hi' : ''}" style="height:${h}%"></i>`).join('');
+</script>
+<script src="icons.js"></script>
+</body>
+</html>

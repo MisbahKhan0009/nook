@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: set up</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .stage { flex: 1; display: grid; place-items: center; background: #0f1218; }
+  .card { width: 860px; height: 820px; display: flex; background: var(--bg-pane); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 16px 48px rgba(0,0,0,.45); }
+  .rail { width: 216px; flex-shrink: 0; background: var(--bg-bar); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 20px 0 16px; }
+  .brand { padding: 0 20px 18px; font: 700 20px var(--mono); color: var(--accent); }
+  .brand span { color: var(--text); font: 400 12px var(--ui); display: block; margin-top: 2px; color: var(--muted); }
+  .step { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 20px; color: var(--muted); }
+  .step .m { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+  .step.done { color: var(--text-2); } .step.done .m { color: var(--accent); }
+  .step.cur { color: var(--text); background: var(--line); box-shadow: inset 2px 0 0 var(--accent); font-weight: 600; } .step.cur .m { color: var(--accent); }
+  .rail .note { margin-top: auto; padding: 0 20px; color: var(--muted); font-size: 12px; }
+  .rail .note b { color: var(--text-2); font-weight: 600; }
+
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .head { padding: 22px 28px 14px; }
+  .head h1 { margin: 0; font: 600 20px/26px var(--ui); }
+  .head p { margin: 4px 0 0; color: var(--text-2); }
+  .content { flex: 1; padding: 0 28px; overflow: hidden; display: flex; flex-direction: column; gap: 22px; padding-top: 4px; }
+  .h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .h .grow { flex: 1; }
+  .acct { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-bar); margin-bottom: 6px; }
+  .av { width: 24px; height: 24px; border-radius: 50%; background: var(--select); display: grid; place-items: center; color: var(--text-2); }
+  .acct .ok { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--accent); }
+  .acct .ok svg.i { width: 15px; height: 15px; }
+  .login { border: 1px solid var(--accent-dim); border-radius: 4px; background: var(--bg-bar); padding: 14px 16px; display: flex; align-items: center; gap: 20px; }
+  .code { font: 700 30px/40px var(--mono); letter-spacing: .08em; white-space: nowrap; color: var(--text); padding: 6px 18px; border: 1px dashed var(--accent-dim); border-radius: 4px; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--select); border-top-color: var(--accent); flex-shrink: 0; }
+  .wait { display: flex; align-items: center; gap: 8px; color: var(--text-2); margin-top: 10px; }
+  .chg { border: 1px solid var(--line); border-radius: 4px; background: var(--bg-bar); }
+  .chg .it { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--text-2); }
+  .chg .it:first-child { border-top: 0; }
+  .tag { font: 600 10px/16px var(--mono); text-transform: uppercase; letter-spacing: .06em; width: 52px; flex-shrink: 0; color: var(--info); }
+  .tag.w { color: var(--accent); } .tag.c { color: var(--warn); }
+  code { font: 12px var(--mono); color: var(--text); }
+  .foot { height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 28px; border-top: 1px solid var(--line); background: var(--bg-bar); }
+  .foot .grow { flex: 1; }
+  .foot .msg { white-space: nowrap; margin-right: 12px; color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  .btn.lg { height: 32px; padding: 0 18px; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>Set up nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card">
+
+      <div class="rail">
+        <div class="brand">◆ nook<span>First-run setup</span></div>
+        <div class="step done"><span class="m">✓</span>Welcome</div>
+        <div class="step done"><span class="m">✓</span>Claude Code</div>
+        <div class="step cur"><span class="m">●</span>GitHub</div>
+        <div class="step"><span class="m">○</span>Shell &amp; prompt</div>
+        <div class="step"><span class="m">○</span>Explorer menu</div>
+        <div class="step"><span class="m">○</span>PATH</div>
+        <div class="step"><span class="m">○</span>Done</div>
+        <div class="note">Step 3 of 7.<br>Redo any step later with <b>nook setup &lt;step&gt;</b>.</div>
+      </div>
+
+      <div class="pane">
+        <div class="head">
+          <h1>GitHub accounts</h1>
+          <p>Sign in with the GitHub CLI. nook never stores tokens; they stay in Windows Credential Manager.</p>
+        </div>
+
+        <div class="content">
+          <div>
+            <div class="h"><span class="label">Signed in</span><span class="grow"></span>
+              <span class="btn sm" title="Sign in another account"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>Sign in another account</span></div>
+            <div class="acct"><span class="av"><svg class="i" style="width:14px;height:14px"><use href="#i-user"/></svg></span><b style="font-weight:600">octo-dev</b><span class="muted">github.com · repo, read:org, workflow</span>
+              <span class="ok"><svg class="i"><use href="#i-check"/></svg>signed in</span></div>
+            <div class="acct" style="margin-bottom:0"><span class="av"><svg class="i" style="width:14px;height:14px"><use href="#i-user"/></svg></span><b style="font-weight:600">acme-labs</b><span class="muted">github.com · repo, read:org, workflow</span>
+              <span class="ok"><svg class="i"><use href="#i-check"/></svg>signed in</span></div>
+          </div>
+
+          <div>
+            <div class="h"><span class="label">Device login</span><span class="grow"></span><span class="muted" style="font-size:12px">github.com · new account</span></div>
+            <div class="login">
+              <div>
+                <div class="muted" style="font-size:12px;margin-bottom:6px">One-time code</div>
+                <div class="code">ABCD-1234</div>
+              </div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+                <div class="t2">Copy the code, open GitHub, paste it and approve.<br><span class="muted">Expires in 14:32.</span></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="btn primary" title="Copy code (C)"><svg class="i"><use href="#i-copy"/></svg>Copy code</span>
+                  <span class="btn" title="Open in your browser"><svg class="i"><use href="#i-external"/></svg>Open github.com/login/device</span>
+                </div>
+                <div class="wait" style="margin-top:2px"><span class="spin"></span>Waiting for GitHub…<span class="grow" style="flex:1"></span><span class="btn-ghost sm" style="height:24px;padding:0 8px">Cancel</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="h"><span class="label">Where new clones go</span></div>
+            <div style="display:flex;gap:8px">
+              <div class="input" style="flex:1;font-family:var(--mono);font-size:12px"><svg class="i muted"><use href="#i-folder"/></svg>C:\Users\you\projects</div>
+              <span class="btn" style="height:30px" title="Choose a folder"><svg class="i"><use href="#i-folder-open"/></svg>Browse…</span>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:6px">Created if it does not exist. Clone and “Create repository” put new projects here.</div>
+          </div>
+
+          <div>
+            <div class="h"><span class="label">Changes this step will make</span><span class="grow"></span><span class="muted" style="font-size:12px">4 items</span></div>
+            <div class="chg">
+              <div class="it"><span class="tag w">write</span><span>Set <code>clone_dir = "C:\Users\you\projects"</code> in <code>~/.nook/config.toml</code></span></div>
+              <div class="it"><span class="tag c">create</span><span>Folder <code>C:\Users\you\projects</code> if missing</span></div>
+              <div class="it"><span class="tag">run</span><span><code>gh auth login --hostname github.com --git-protocol https --web</code></span></div>
+              <div class="it"><span class="tag w">write</span><span>Record both accounts in <code>~/.nook/installed.json</code> so uninstall can undo this</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span class="btn lg"><svg class="i"><use href="#i-chev-l"/></svg>Back</span>
+          <span class="grow"></span>
+          <span class="msg"><svg class="i" style="width:14px;height:14px"><use href="#i-lock"/></svg>Nothing changes until you confirm.</span>
+          <span class="btn-ghost lg" style="height:32px">Skip</span>
+          <span class="btn primary lg">Continue<svg class="i"><use href="#i-chev-r"/></svg></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

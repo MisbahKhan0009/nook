@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: clone from GitHub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .start { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 28px 56px 0; gap: 22px; }
+  .hero { display: flex; align-items: center; gap: 16px; }
+  .hero .mark { font-size: 26px; color: var(--accent); line-height: 1; }
+  .hero h1 { margin: 0; font: 600 20px/24px var(--ui); color: var(--text); }
+  .hero .sub { color: var(--muted); }
+  .hero .input { width: 380px; margin-left: auto; height: 32px; }
+  .hero .input kbd { margin-left: auto; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .act { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-bar); }
+  .act:hover { border-color: var(--select); background: #1c222b; }
+  .act .ico { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; background: var(--line); color: var(--accent); }
+  .act .ico svg.i { width: 20px; height: 20px; }
+  .act b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+  .act span.d { color: var(--muted); font-size: 12px; }
+  .act kbd { margin-left: auto; }
+  .cols { flex: 1; min-height: 0; display: flex; gap: 22px; padding-bottom: 22px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; background: var(--bg-bar); display: flex; flex-direction: column; min-height: 0; overflow: hidden; position: relative; }
+  .card .ph { background: var(--bg-bar); }
+  .recent { flex: 1; min-width: 0; }
+  .gh { width: 400px; flex-shrink: 0; }
+  .rrow { display: grid; grid-template-columns: 28px minmax(0,1fr) 150px 110px 90px 62px; align-items: center; gap: 12px; height: 54px; padding: 0 14px; border-bottom: 1px solid var(--line); color: var(--text-2); position: relative; }
+  .rrow.head { height: 28px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg-bar); }
+  .rrow:not(.head):hover { background: #20262f; }
+  .rrow.hov { background: var(--line) !important; box-shadow: inset 2px 0 0 var(--accent); color: var(--text); }
+  .rrow .nm { min-width: 0; }
+  .rrow .nm b { display: block; font-weight: 600; color: var(--text); }
+  .rrow .nm span { display: block; color: var(--muted); font: 12px/16px var(--mono); overflow: hidden; text-overflow: ellipsis; }
+  .rrow.hov .nm span { color: var(--text-2); }
+  .rrow .br { display: flex; align-items: center; gap: 5px; font: 12px var(--mono); }
+  .rrow .br svg.i { width: 13px; height: 13px; }
+  .rrow .acts { display: flex; gap: 2px; justify-content: flex-end; }
+  .rrow .acts .icon-btn { color: var(--text-2); }
+  .rrow .acts .icon-btn:hover { background: var(--select); color: var(--text); }
+  .rrow .acts.hid { visibility: hidden; }
+  .rrow:hover .acts.hid { visibility: visible; }
+  .fav { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; background: var(--line); color: var(--text-2); font: 600 12px var(--ui); }
+  .rrow.hov .fav { background: var(--select); }
+  .acct { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; color: var(--text-2); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-dim); color: #e6f2e1; font: 600 11px var(--ui); }
+  .avatar.org { border-radius: 6px; background: var(--select); color: var(--text-2); }
+  .repo { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-top: 1px solid var(--line); color: var(--text-2); }
+  .repo:hover { background: #20262f; }
+  .repo .nm { min-width: 0; flex: 1; }
+  .repo .nm b { display: block; font-weight: 600; color: var(--text); font-size: 13px; }
+  .repo .nm span { color: var(--muted); font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lang { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .tip { box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+
+  /* Clone dialog */
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--select); border-radius: 6px; background: var(--bg-bar); font-weight: 400; margin-left: 14px; }
+  .seg span { height: 22px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px; color: var(--text-2); font-size: 12px; }
+  .seg span.on { background: var(--select); color: var(--text); font-weight: 600; }
+  .dlg-body { flex: 1; min-height: 0; display: flex; }
+  .owners { width: 232px; flex-shrink: 0; border-right: 1px solid var(--line); background: var(--bg-bar); display: flex; flex-direction: column; padding: 8px 0; }
+  .owners .row { height: 36px; gap: 10px; padding: 0 12px 0 14px; }
+  .owners .grp { padding: 8px 14px 4px; }
+  .owners .cnt { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .owners .row.sel .cnt { color: var(--text-2); }
+  .rlist { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .rl-head { display: grid; grid-template-columns: minmax(0,1fr) 96px 78px 86px; gap: 10px; align-items: center; height: 26px; padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .rl-row { display: grid; grid-template-columns: minmax(0,1fr) 96px 78px 86px; gap: 10px; align-items: center; height: 48px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--text-2); position: relative; }
+  .rl-row:hover { background: #20262f; }
+  .rl-row.sel { background: var(--line); box-shadow: inset 2px 0 0 var(--accent); color: var(--text); }
+  .rl-row .nm { min-width: 0; }
+  .rl-row .nm b { font-weight: 600; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+  .rl-row .nm b svg.i { width: 12px; height: 12px; color: var(--muted); }
+  .rl-row .nm span.d { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-row.sel .nm span.d { color: var(--text-2); }
+  .rl-row .lg { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .rl-row .up { font-size: 12px; }
+  .rl-row .st { text-align: right; }
+  .dest { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-bar); }
+  .dest .lbl { display: block; margin-bottom: 6px; }
+  .dest .line { display: flex; gap: 8px; }
+  .dest .input { flex: 1; font: 13px var(--mono); }
+  .dest .note { margin-top: 6px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> nook</div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>nook <b class="ok">31 MB</b></span>
+      <span class="icon-btn" title="Settings (Ctrl+,)" style="margin-left:4px;align-self:center"><svg class="i"><use href="#i-gear"/></svg></span>
+    </div>
+  </div>
+
+  <div class="start">
+    <div class="hero">
+      <span class="mark">◆</span>
+      <div><h1>nook</h1><div class="sub">A workspace for Claude Code. Each workspace opens in its own window.</div></div>
+      <div class="input focus"><svg class="i muted"><use href="#i-filter"/></svg><span class="ph-text">Filter recent workspaces and repos</span><kbd>Ctrl+F</kbd></div>
+    </div>
+
+    <div class="actions">
+      <div class="act" title="Open folder… (Ctrl+O)"><span class="ico"><svg class="i"><use href="#i-folder-open"/></svg></span><div><b>Open folder…</b><span class="d">Start Claude Code in any folder</span></div><kbd>Ctrl+O</kbd></div>
+      <div class="act" title="Clone from GitHub… (Ctrl+G)"><span class="ico"><svg class="i"><use href="#i-github"/></svg></span><div><b>Clone from GitHub…</b><span class="d">Pick a repo from your accounts</span></div><kbd>Ctrl+G</kbd></div>
+      <div class="act" title="New repository… (Ctrl+N)"><span class="ico"><svg class="i"><use href="#i-plus"/></svg></span><div><b>New repository…</b><span class="d">Create on GitHub and open it</span></div><kbd>Ctrl+N</kbd></div>
+    </div>
+
+    <div class="cols">
+      <div class="card recent">
+        <div class="ph"><span class="label">Recent workspaces</span><span class="meta">· 8</span><span class="grow"></span><span class="btn-ghost sm">Clear recent</span></div>
+        <div class="rrow head"><span></span><span>Name</span><span>Branch</span><span>Last opened</span><span>Time spent</span><span></span></div>
+
+        <div class="rrow"><span class="fav acc">F</span><div class="nm"><b>fund-hub</b><span>C:\dev\fund-hub</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>main <span class="acc">↑2</span></span><span>just now</span><span>42h 10m</span>
+          <span class="acts"><span class="icon-btn" title="Unpin"><svg class="i acc"><use href="#i-pin"/></svg></span></span></div>
+
+        <div class="rrow hov"><span class="fav">A</span><div class="nm"><b>api-gateway</b><span>C:\dev\services\api-gateway</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>feat/rate-limit <span class="warn">●</span></span><span>2 hours ago</span><span>18h 25m</span>
+          <span class="acts"><span class="icon-btn" title="Pin to top"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn" title="Remove from recent"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <span class="tip" style="right:14px;top:46px">Open in a new window</span></div>
+
+        <div class="rrow"><span class="fav">N</span><div class="nm"><b>nook</b><span>C:\dev\nook</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>feat/workspace-ui</span><span>Yesterday</span><span>63h 02m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div class="rrow"><span class="fav">D</span><div class="nm"><b>docs-site</b><span>C:\dev\docs-site</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>main</span><span>Monday</span><span>7h 48m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div class="rrow"><span class="fav">P</span><div class="nm"><b>payments-worker</b><span>C:\dev\services\payments-worker</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>main <span class="warn">●</span></span><span>Nov 28</span><span>11h 36m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div class="rrow"><span class="fav">M</span><div class="nm"><b>mobile-app</b><span>C:\dev\mobile-app</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>main</span><span>Nov 25</span><span>9h 14m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div class="rrow"><span class="fav">I</span><div class="nm"><b>infra-terraform</b><span>C:\dev\infra-terraform</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg>fix/vpc-peering</span><span>Nov 24</span><span>4h 41m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div class="rrow"><span class="fav">S</span><div class="nm"><b>scratch-notes</b><span>C:\Users\dev\Documents\scratch-notes</span></div>
+          <span class="br"><svg class="i muted"><use href="#i-branch"/></svg><span class="muted">no git</span></span><span>Nov 21</span><span>1h 05m</span>
+          <span class="acts hid"><span class="icon-btn"><svg class="i"><use href="#i-pin"/></svg></span><span class="icon-btn"><svg class="i"><use href="#i-x"/></svg></span></span></div>
+
+        <div style="flex:1"></div>
+        <div style="padding:10px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);display:flex;gap:16px">
+          <span><span class="warn">●</span> uncommitted changes</span><span><span class="acc">↑2</span> commits ahead</span><span style="margin-left:auto">Time spent is active minutes from the nook tracker</span>
+        </div>
+      </div>
+
+      <div class="card gh">
+        <div class="ph"><svg class="i muted"><use href="#i-github"/></svg><span class="label">GitHub</span><span class="grow"></span><span class="icon-btn" title="Refresh"><svg class="i"><use href="#i-refresh"/></svg></span></div>
+        <div style="padding:6px 0 4px">
+          <div class="acct"><span class="avatar">O</span><div style="flex:1"><div style="color:var(--text);font-weight:600">octo-dev</div><div class="muted" style="font-size:12px">64 repos · signed in</div></div><span class="dot"></span></div>
+          <div class="acct" style="height:34px"><span class="avatar org">A</span><div style="flex:1"><span style="color:var(--text)">acme-labs</span> <span class="muted" style="font-size:12px">· org · 27 repos</span></div></div>
+          <div style="padding:6px 14px 8px"><span class="btn sm"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>Add account…</span></div>
+        </div>
+        <div class="ph" style="border-top:1px solid var(--line)"><span class="label">Recently updated</span><span class="grow"></span><span class="btn-ghost sm acc">View all 91 →</span></div>
+        <div class="repo"><span class="lang" style="background:var(--accent)"></span><div class="nm"><b>fund-hub</b><span>Funding deadlines tracker</span></div><span class="badge">cloned</span></div>
+        <div class="repo"><span class="lang" style="background:var(--info)"></span><div class="nm"><b>api-gateway</b><span>Edge proxy with rate limiting</span></div><span class="badge">cloned</span></div>
+        <div class="repo"><span class="lang" style="background:var(--warn)"></span><div class="nm"><b>acme-labs/design-tokens</b><span>Shared tokens for web and mobile</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div class="repo"><span class="lang" style="background:var(--danger)"></span><div class="nm"><b>edge-cache <svg class="i muted" style="width:12px;height:12px;vertical-align:-1px"><use href="#i-lock"/></svg></b><span>Cache layer, internal</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div class="repo"><span class="lang" style="background:var(--accent)"></span><div class="nm"><b>acme-labs/status-page</b><span>Public uptime page</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div class="repo"><span class="lang" style="background:var(--info)"></span><div class="nm"><b>acme-labs/infra-modules</b><span>Reusable Terraform modules</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div class="repo"><span class="lang" style="background:var(--warn)"></span><div class="nm"><b>octo-dev/dotfiles</b><span>Shell and editor config</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div class="repo"><span class="lang" style="background:var(--accent)"></span><div class="nm"><b>acme-labs/docs-site</b><span>Product documentation</span></div><svg class="i muted"><use href="#i-download"/></svg></div>
+        <div style="flex:1"></div>
+        <div style="padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px"><span class="btn" style="flex:1;justify-content:center"><svg class="i"><use href="#i-download"/></svg>Clone…</span><span class="btn" style="flex:1;justify-content:center"><svg class="i"><use href="#i-plus"/></svg>New repo…</span></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="scrim"></div>
+  <div class="dialog" style="left:270px;top:156px;width:900px;height:620px">
+    <div class="dh"><svg class="i"><use href="#i-github"/></svg>Clone from GitHub
+      <div class="seg"><span class="on"><svg class="i" style="width:13px;height:13px"><use href="#i-download"/></svg>Clone</span><span><svg class="i" style="width:13px;height:13px"><use href="#i-plus"/></svg>Create new</span></div>
+      <span style="flex:1"></span><span class="icon-btn" title="Close (Esc)"><svg class="i"><use href="#i-x"/></svg></span></div>
+    <div class="dlg-body">
+      <div class="owners">
+        <div class="grp label">Accounts</div>
+        <div class="row sel"><span class="avatar">O</span>octo-dev<span class="cnt">64</span></div>
+        <div class="grp label" style="margin-top:6px">Organizations</div>
+        <div class="row"><span class="avatar org">A</span>acme-labs<span class="cnt">27</span></div>
+        <div class="row"><span class="avatar org">O</span>open-tools<span class="cnt">12</span></div>
+        <div style="flex:1"></div>
+        <div style="padding:8px 14px"><span class="btn" style="width:100%;justify-content:center"><svg class="i"><use href="#i-plus"/></svg>Add account…</span></div>
+      </div>
+      <div class="rlist">
+        <div style="padding:12px 16px 10px;display:flex;gap:8px">
+          <div class="input focus" style="flex:1"><svg class="i muted"><use href="#i-search"/></svg><span class="ph-text">Search octo-dev repositories</span><span class="muted" style="margin-left:auto;font-size:12px">64 repos</span></div>
+          <span class="btn" title="Refresh"><svg class="i"><use href="#i-refresh"/></svg></span>
+        </div>
+        <div class="rl-head"><span>Repository</span><span>Language</span><span>Updated</span><span style="text-align:right">Status</span></div>
+        <div class="rl-row"><div class="nm"><b>fund-hub</b><span class="d">Funding deadlines tracker</span></div><span class="lg"><span class="lang" style="background:var(--accent)"></span>Vue</span><span class="up">2 hours ago</span><span class="st"><span class="badge">cloned</span></span></div>
+        <div class="rl-row"><div class="nm"><b>api-gateway<svg class="i"><use href="#i-lock"/></svg></b><span class="d">Edge proxy with rate limiting</span></div><span class="lg"><span class="lang" style="background:var(--info)"></span>Go</span><span class="up">Yesterday</span><span class="st"><span class="badge">cloned</span></span></div>
+        <div class="rl-row sel"><div class="nm"><b>dotfiles</b><span class="d">Shell and editor config</span></div><span class="lg"><span class="lang" style="background:var(--warn)"></span>Shell</span><span class="up">Monday</span><span class="st"><span class="muted" style="font-size:12px">not cloned</span></span></div>
+        <div class="rl-row"><div class="nm"><b>edge-cache<svg class="i"><use href="#i-lock"/></svg></b><span class="d">Cache layer, internal</span></div><span class="lg"><span class="lang" style="background:var(--danger)"></span>Rust</span><span class="up">Nov 28</span><span class="st"><span class="muted" style="font-size:12px">not cloned</span></span></div>
+        <div class="rl-row"><div class="nm"><b>payments-worker<svg class="i"><use href="#i-lock"/></svg></b><span class="d">Queue consumer for payment events</span></div><span class="lg"><span class="lang" style="background:var(--info)"></span>Go</span><span class="up">Nov 26</span><span class="st"><span class="muted" style="font-size:12px">not cloned</span></span></div>
+        <div class="rl-row"><div class="nm"><b>docs-site</b><span class="d">Product documentation</span></div><span class="lg"><span class="lang" style="background:var(--accent)"></span>Vue</span><span class="up">Nov 24</span><span class="st"><span class="muted" style="font-size:12px">not cloned</span></span></div>
+        <div class="rl-row"><div class="nm"><b>mobile-app</b><span class="d">Cross-platform client</span></div><span class="lg"><span class="lang" style="background:var(--warn)"></span>TypeScript</span><span class="up">Nov 21</span><span class="st"><span class="muted" style="font-size:12px">not cloned</span></span></div>
+        <div style="flex:1"></div>
+        <div style="padding:8px 16px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between"><span>Showing 7 of 64, recently updated first</span><span class="acc">Load more</span></div>
+      </div>
+    </div>
+    <div class="dest">
+      <span class="label lbl">Destination folder</span>
+      <div class="line"><div class="input"><svg class="i muted"><use href="#i-folder"/></svg>C:\dev\dotfiles</div><span class="btn"><svg class="i"><use href="#i-folder-open"/></svg>Browse…</span></div>
+      <div class="note">Cloned into your clone_dir (C:\dev) and opened in a new window.</div>
+    </div>
+    <div class="df"><span class="muted" style="margin-right:auto;align-self:center;font-size:12px">octo-dev/dotfiles · branch main</span><span class="btn">Cancel <kbd>Esc</kbd></span><span class="btn primary"><svg class="i"><use href="#i-download"/></svg>Clone <kbd style="background:#4b6650;border-color:#6f9a6c;color:#e6f2e1">Enter</kbd></span></div>
+  </div>
+
+  <div class="status">
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>No workspace open</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i"><use href="#i-github"/></svg>octo-dev, acme-labs</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

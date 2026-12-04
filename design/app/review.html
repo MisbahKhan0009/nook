@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: review</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .grow { flex: 1; min-width: 0; }
+  .files { width: 300px; }
+  .row.f { height: 28px; }
+  .row.f .st { font: 600 12px var(--mono); width: 10px; text-align: center; }
+  .row.f .nm { overflow: hidden; text-overflow: ellipsis; }
+  .row.f .cnt { font: 12px var(--mono); }
+  .prog { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); }
+  .noterow { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .noterow .loc { font: 12px var(--mono); color: var(--info); }
+  .noterow .tx { color: var(--text-2); margin-top: 2px; white-space: normal; }
+  .seg { display: inline-flex; border: 1px solid var(--select); border-radius: 4px; overflow: hidden; height: 26px; }
+  .seg span { padding: 0 12px; display: flex; align-items: center; color: var(--text-2); }
+  .seg span.on { background: var(--select); color: var(--text); }
+  .sep-v { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
+  .dtool { white-space: nowrap; height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); }
+  .dtool .path { font: 13px var(--mono); color: var(--text); }
+  .diff { flex: 1; overflow: hidden; position: relative; background: var(--bg-bar); font: 13px/20px var(--mono); padding-bottom: 6px; }
+  .ln { display: flex; height: 20px; color: var(--text-2); }
+  .ln .no { width: 48px; text-align: right; padding-right: 10px; color: var(--muted); flex-shrink: 0; user-select: none; }
+  .ln .sg { width: 22px; text-align: center; flex-shrink: 0; }
+  .ln .cd { white-space: pre; }
+  .ln.add { background: rgba(122,184,107,.12); color: var(--text); }
+  .ln.add .sg { color: var(--accent); }
+  .ln.add .no { background: rgba(122,184,107,.08); color: var(--text-2); }
+  .ln.del { background: rgba(217,122,108,.12); color: var(--text); }
+  .ln.del .sg { color: var(--danger); }
+  .ln.del .no { background: rgba(217,122,108,.08); color: var(--text-2); }
+  .hunk { height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; background: var(--bg-pane); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 8px; font: 12px var(--mono); }
+  .hunk:first-child { margin-top: 0; border-top: 0; }
+  .hunk .hh { color: var(--info); }
+  .hunk .ctx { color: var(--muted); font-family: var(--ui); }
+  .hunk .hb { display: none; gap: 4px; }
+  .hunk:hover .hb, .hunk.hov .hb { display: flex; }
+  .hunk:hover { background: #20262f; }
+  .hunk .hb .btn-ghost { font-family: var(--ui); border: 1px solid var(--select); }
+  .hunk .hb .dg { color: var(--danger); border-color: #6b3f39; }
+  .note { padding: 6px 12px 8px 70px; background: var(--bg-pane); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-family: var(--ui); }
+  .nbox { border-left: 2px solid var(--warn); padding-left: 10px; }
+  .nh { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; height: 18px; }
+  .nh svg.i { width: 14px; height: 14px; color: var(--warn); }
+  .caret { width: 1px; height: 16px; background: var(--text); margin-left: -6px; }
+  .commit { width: 360px; flex-shrink: 0; background: var(--bg-pane); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  .cbody { padding: 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .ta { border: 1px solid var(--select); border-radius: 4px; background: var(--bg-bar); padding: 10px 12px; font: 13px/20px var(--mono); color: var(--text); white-space: pre-wrap; height: 170px; }
+  .ta .body { color: var(--text-2); }
+  .cnt-s { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: -6px; }
+  .who { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .who svg.i { color: var(--muted); }
+  .btn.w { justify-content: center; width: 100%; height: 32px; }
+  .btn .sc { font-weight: 400; opacity: .8; font-size: 12px; margin-left: 4px; }
+  .fstat { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab on"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- Changed files -->
+    <div class="sidebar files">
+      <div class="ph on"><span class="label">Changed files</span><span class="grow"></span>
+        <span class="icon-btn" title="Refresh diff"><svg class="i"><use href="#i-refresh"/></svg></span>
+        <span class="icon-btn" title="Mark all reviewed"><svg class="i"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="prog">
+        <div class="kv"><span class="t2">2 of 4 reviewed</span><span class="muted">since last commit</span></div>
+        <div class="meter-wrap"><div class="meter"><i style="width:50%;background:var(--accent)"></i></div></div>
+      </div>
+      <div style="padding:4px 0;border-bottom:1px solid var(--line)">
+        <div class="row f sel"><span class="check"></span><span class="st warn">M</span><span class="nm">FundTable.vue</span><span class="end cnt"><span class="acc">+18</span> <span class="dng">-3</span></span></div>
+        <div class="row f"><span class="check on"><svg class="i" style="width:12px;height:12px;stroke-width:2.5"><use href="#i-check"/></svg></span><span class="st acc">A</span><span class="nm">useRouteQuery.ts</span><span class="end cnt"><span class="acc">+41</span></span></div>
+        <div class="row f"><span class="check on"><svg class="i" style="width:12px;height:12px;stroke-width:2.5"><use href="#i-check"/></svg></span><span class="st acc">A</span><span class="nm">DeadlineChip.vue</span><span class="end cnt"><span class="acc">+27</span></span></div>
+        <div class="row f"><span class="check"></span><span class="st warn">M</span><span class="nm">FundTable.spec.ts</span><span class="end cnt"><span class="acc">+22</span> <span class="dng">-1</span></span></div>
+      </div>
+      <div class="sec-h" style="border-bottom:0"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Notes to Claude</span><span class="end">2 queued</span></div>
+      <div class="noterow"><div class="loc">FundTable.vue:143</div><div class="tx">move 7 and 30 into a DEADLINES constant</div></div>
+      <div class="noterow"><div class="loc">FundTable.spec.ts:58</div><div class="tx">add a case for an empty list</div></div>
+      <div class="grow"></div>
+      <div style="padding:10px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px" class="fstat">
+        <span class="acc">+108</span><span class="dng">-4</span><span>in 4 files</span>
+      </div>
+    </div>
+
+    <!-- Diff -->
+    <div class="main" style="border-left:0">
+      <div class="dtool">
+        <svg class="i muted"><use href="#i-file"/></svg><span class="path">src/components/FundTable.vue</span><span class="muted">1 / 2 hunks</span>
+        <span class="grow"></span>
+        <span class="icon-btn" title="Previous hunk ([)"><svg class="i"><use href="#i-chev-l"/></svg></span>
+        <span class="icon-btn" title="Next hunk (])"><svg class="i"><use href="#i-chev-r"/></svg></span>
+        <span class="sep-v"></span>
+        <div class="seg" title="Unified or split view (U)"><span class="on">Unified</span><span>Split</span></div>
+        <span class="sep-v"></span>
+        <span style="display:flex;align-items:center;gap:8px;color:var(--text-2)" title="Hide whitespace changes (git diff -w)"><span class="toggle"></span>Hide whitespace</span>
+      </div>
+      <div class="diff">
+        <div class="hunk hov"><span class="hh">@@ -136,11 +136,15 @@</span><span class="ctx">script setup</span><span class="grow"></span><span class="hb"><span class="btn-ghost sm dg" title="Revert hunk (asks first)"><svg class="i"><use href="#i-undo"/></svg>Revert hunk</span><span class="btn-ghost sm" title="Add note (N)"><svg class="i"><use href="#i-note"/></svg>Add note</span></span></div>
+        <div class="ln "><span class="no">136</span><span class="no">136</span><span class="sg"></span><span class="cd">&lt;script setup lang="ts"&gt;</span></div><div class="ln "><span class="no">137</span><span class="no">137</span><span class="sg"></span><span class="cd">import { ref } from 'vue'</span></div><div class="ln "><span class="no">138</span><span class="no">138</span><span class="sg"></span><span class="cd">import { computed } from 'vue'</span></div><div class="ln del"><span class="no">139</span><span class="no"></span><span class="sg">-</span><span class="cd">import { useFunds } from '../composables/useFunds'</span></div><div class="ln add"><span class="no"></span><span class="no">139</span><span class="sg">+</span><span class="cd">import { useFunds, filterByDeadline } from '../composables/useFunds'</span></div><div class="ln add"><span class="no"></span><span class="no">140</span><span class="sg">+</span><span class="cd">import { useRouteQuery } from '../composables/useRouteQuery'</span></div><div class="ln "><span class="no">140</span><span class="no">141</span><span class="sg"></span><span class="cd">import DeadlineChip from './DeadlineChip.vue'</span></div><div class="ln "><span class="no">141</span><span class="no">142</span><span class="sg"></span><span class="cd">&nbsp;</span></div><div class="ln "><span class="no">142</span><span class="no">143</span><span class="sg"></span><span class="cd">const props = defineProps&lt;{ rows: Fund[] }&gt;()</span></div><div class="ln add"><span class="no"></span><span class="no">144</span><span class="sg">+</span><span class="cd">const deadline = useRouteQuery('deadline', 'all')</span></div><div class="note"><div class="nbox"><div class="nh"><svg class="i"><use href="#i-note"/></svg><span class="t2">Note on line 144</span><span class="muted">· not sent yet</span></div><div style="display:flex;gap:8px"><div class="input focus grow"><span>move 7 and 30 into a DEADLINES constant</span><span class="caret"></span></div><span class="btn primary">Add</span><span class="btn-ghost">Cancel</span></div></div></div><div class="ln add"><span class="no"></span><span class="no">145</span><span class="sg">+</span><span class="cd">const options = [{ label: '7 days', days: 7 }, { label: '30 days', days: 30 }]</span></div><div class="ln add"><span class="no"></span><span class="no">146</span><span class="sg">+</span><span class="cd">const visible = computed(() =&gt; filterByDeadline(props.rows, deadline.value))</span></div><div class="ln "><span class="no">143</span><span class="no">147</span><span class="sg"></span><span class="cd">&nbsp;</span></div><div class="ln "><span class="no">144</span><span class="no">148</span><span class="sg"></span><span class="cd">function select(row: Fund) {</span></div><div class="ln "><span class="no">145</span><span class="no">149</span><span class="sg"></span><span class="cd">  emit('select', row.id)</span></div><div class="ln "><span class="no">146</span><span class="no">150</span><span class="sg"></span><span class="cd">}</span></div>
+        <div class="hunk"><span class="hh">@@ -171,14 +186,14 @@</span><span class="ctx">template</span><span class="grow"></span><span class="hb"><span class="btn-ghost sm dg" title="Revert hunk (asks first)"><svg class="i"><use href="#i-undo"/></svg>Revert hunk</span><span class="btn-ghost sm" title="Add note (N)"><svg class="i"><use href="#i-note"/></svg>Add note</span></span></div>
+        <div class="ln "><span class="no">171</span><span class="no">186</span><span class="sg"></span><span class="cd">&lt;template&gt;</span></div><div class="ln "><span class="no">172</span><span class="no">187</span><span class="sg"></span><span class="cd">  &lt;table class="fund-table"&gt;</span></div><div class="ln "><span class="no">173</span><span class="no">188</span><span class="sg"></span><span class="cd">    &lt;thead&gt;</span></div><div class="ln "><span class="no">174</span><span class="no">189</span><span class="sg"></span><span class="cd">      &lt;tr&gt;&lt;th&gt;Fund&lt;/th&gt;&lt;th&gt;Deadline&lt;/th&gt;&lt;th&gt;Amount&lt;/th&gt;&lt;/tr&gt;</span></div><div class="ln "><span class="no">175</span><span class="no">190</span><span class="sg"></span><span class="cd">    &lt;/thead&gt;</span></div><div class="ln "><span class="no">176</span><span class="no">191</span><span class="sg"></span><span class="cd">    &lt;tbody&gt;</span></div><div class="ln del"><span class="no">177</span><span class="no"></span><span class="sg">-</span><span class="cd">      &lt;tr v-for="f in rows" :key="f.id" @click="select(f)"&gt;</span></div><div class="ln add"><span class="no"></span><span class="no">192</span><span class="sg">+</span><span class="cd">      &lt;tr v-for="f in visible" :key="f.id" @click="select(f)"&gt;</span></div><div class="ln add"><span class="no"></span><span class="no">193</span><span class="sg">+</span><span class="cd">        &lt;td&gt;&lt;DeadlineChip :date="f.deadline" /&gt;&lt;/td&gt;</span></div><div class="ln "><span class="no">178</span><span class="no">194</span><span class="sg"></span><span class="cd">        &lt;td&gt;{{ f.name }}&lt;/td&gt;</span></div><div class="ln del"><span class="no">179</span><span class="no"></span><span class="sg">-</span><span class="cd">        &lt;td&gt;{{ f.deadline }}&lt;/td&gt;</span></div><div class="ln "><span class="no">180</span><span class="no">195</span><span class="sg"></span><span class="cd">        &lt;td&gt;{{ money(f.amount) }}&lt;/td&gt;</span></div><div class="ln "><span class="no">181</span><span class="no">196</span><span class="sg"></span><span class="cd">      &lt;/tr&gt;</span></div><div class="ln "><span class="no">182</span><span class="no">197</span><span class="sg"></span><span class="cd">    &lt;/tbody&gt;</span></div><div class="ln "><span class="no">183</span><span class="no">198</span><span class="sg"></span><span class="cd">  &lt;/table&gt;</span></div><div class="ln "><span class="no">184</span><span class="no">199</span><span class="sg"></span><span class="cd">&lt;/template&gt;</span></div>
+      <div class="scroll-v" style="top:90px;height:300px;right:3px"></div>
+      </div>
+    </div>
+
+    <!-- Commit -->
+    <div class="commit">
+      <div class="ph"><span class="label">Commit</span><span class="grow"></span><span class="meta">2 reviewed files</span></div>
+      <div class="cbody">
+        <div class="kv"><span class="t2" style="font-weight:600">Message</span><span class="btn-ghost sm" style="margin-right:-6px" title="Ask Claude to write the message (D)"><svg class="i" style="width:14px;height:14px;color:var(--accent)"><use href="#i-claude"/></svg>Draft with Claude <kbd>D</kbd></span></div>
+        <div class="ta">feat(funds): filter table by deadline
+
+<span class="body">Keep the selected range in the URL so it survives a reload. Adds DeadlineChip and the useRouteQuery composable.</span></div>
+        <div class="cnt-s"><span>Subject 37 / 72</span><span>commit hooks run, never skipped</span></div>
+        <div class="who"><svg class="i"><use href="#i-user"/></svg>Author: you &lt;you@example.com&gt;</div>
+        <div class="inset" style="padding:8px 10px;font-size:12px">
+          <div class="label" style="margin-bottom:4px">Included in this commit</div>
+          <div class="kv" style="height:20px;font-family:var(--mono)"><span><span class="acc">A</span> useRouteQuery.ts</span><span class="acc">+41</span></div>
+          <div class="kv" style="height:20px;font-family:var(--mono)"><span><span class="acc">A</span> DeadlineChip.vue</span><span class="acc">+27</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="btn primary w" title="Commit the 2 reviewed files (Ctrl+Enter)"><svg class="i"><use href="#i-commit"/></svg>Commit 2 files <span class="sc">Ctrl+Enter</span></span>
+          <span class="btn w" title="Commit, then git push (Ctrl+Shift+Enter)"><svg class="i"><use href="#i-upload"/></svg>Commit and push <span class="sc muted">Ctrl+Shift+Enter</span></span>
+        </div>
+        <div style="border-top:1px solid var(--line);margin:0 -14px"></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="btn w" title="Paste the notes into Claude as one prompt (S)"><svg class="i"><use href="#i-send"/></svg>Send 2 notes to Claude <kbd>S</kbd></span>
+          <div class="muted" style="font-size:12px">Notes are pasted into the Claude pane as one prompt. Nothing is submitted for you.</div>
+        </div>
+        <div class="grow"></div>
+        <div class="muted" style="font-size:12px">Unreviewed files (2) stay out of this commit.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>Claude working</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

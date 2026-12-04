@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: workspace</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  /* Terminal pane content (Claude Code output, placeholder text). */
+  .term { flex: 1; position: relative; padding: 10px 16px 0 16px; overflow: hidden; color: var(--text-2); white-space: pre; }
+  .term .u { display: flex; justify-content: space-between; background: var(--line); margin: 0 -16px 10px; padding: 2px 16px; color: var(--text); }
+  .term .diff { margin: 4px 0 4px 24px; padding: 6px 10px; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg-bar); border: 1px solid var(--select); color: var(--muted); font: 12px var(--ui); }
+  .prompt { margin: 0 16px 8px; padding: 8px 12px; border: 1px solid var(--select); border-radius: 4px; display: flex; gap: 10px; color: var(--muted); }
+  .prompt-hint { display: flex; justify-content: space-between; margin: 0 16px 10px; color: var(--muted); font: 12px var(--ui); }
+  .tree .row { height: 22px; padding-left: calc(10px + var(--d, 0) * 14px); }
+  .tree .row svg.i { width: 14px; height: 14px; }
+  .tree .git { font: 600 11px var(--mono); }
+  .ctx-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--select); margin: 6px 0 6px; }
+  .legend { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 8px; }
+  .spark i { flex: 1; background: var(--accent-dim); border-radius: 1px 1px 0 0; }
+  .todo { display: flex; gap: 8px; align-items: center; height: 22px; color: var(--text-2); }
+  .todo svg.i { width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab on"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">4</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- Explorer -->
+    <div class="sidebar">
+      <div class="ph"><span class="label">Explorer</span><span class="grow"></span>
+        <span class="icon-btn" title="Refresh"><svg class="i"><use href="#i-refresh"/></svg></span>
+        <span class="icon-btn" title="Collapse all"><svg class="i"><use href="#i-collapse"/></svg></span>
+        <span class="icon-btn" title="Hide explorer (Ctrl+B)"><svg class="i"><use href="#i-sidebar"/></svg></span>
+      </div>
+      <div class="tree" style="padding:6px 0;flex:1">
+        <div class="row" style="--d:0"><svg class="i muted"><use href="#i-chev-r"/></svg><svg class="i muted"><use href="#i-folder"/></svg>.claude</div>
+        <div class="row" style="--d:0"><svg class="i muted"><use href="#i-chev-d"/></svg><svg class="i muted"><use href="#i-folder-open"/></svg>src</div>
+        <div class="row" style="--d:1"><svg class="i muted"><use href="#i-chev-d"/></svg><svg class="i muted"><use href="#i-folder-open"/></svg>components</div>
+        <div class="row sel" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>FundTable.vue<span class="end git warn">M</span></div>
+        <div class="row" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>DeadlineChip.vue<span class="end git acc">A</span></div>
+        <div class="row" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>FundCard.vue</div>
+        <div class="row" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>Sidebar.vue</div>
+        <div class="row" style="--d:1"><svg class="i muted"><use href="#i-chev-d"/></svg><svg class="i muted"><use href="#i-folder-open"/></svg>composables</div>
+        <div class="row" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>useRouteQuery.ts<span class="end git acc">A</span></div>
+        <div class="row" style="--d:2"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>useFunds.ts</div>
+        <div class="row" style="--d:1"><svg class="i muted"><use href="#i-chev-r"/></svg><svg class="i muted"><use href="#i-folder"/></svg>pages</div>
+        <div class="row" style="--d:1"><svg class="i muted"><use href="#i-chev-r"/></svg><svg class="i muted"><use href="#i-folder"/></svg>server</div>
+        <div class="row" style="--d:1"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>app.vue</div>
+        <div class="row" style="--d:0"><svg class="i muted"><use href="#i-chev-d"/></svg><svg class="i muted"><use href="#i-folder-open"/></svg>tests</div>
+        <div class="row" style="--d:1"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>FundTable.spec.ts<span class="end git warn">M</span></div>
+        <div class="row" style="--d:0"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>CLAUDE.md</div>
+        <div class="row" style="--d:0"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>nuxt.config.ts</div>
+        <div class="row" style="--d:0"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>package.json</div>
+        <div class="row" style="--d:0"><svg class="i" style="visibility:hidden"></svg><svg class="i muted"><use href="#i-file"/></svg>PLAN.md</div>
+      </div>
+      <div style="padding:8px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px">3 changed · 2 new</div>
+    </div>
+
+    <!-- Claude pane -->
+    <div class="main">
+      <div class="ph on"><span class="label">Claude Code</span><span class="meta">· opus 5.5 · session 3h 12m</span><span class="grow"></span>
+        <span class="icon-btn" title="Copy selection (Ctrl+C)"><svg class="i"><use href="#i-copy"/></svg></span>
+        <span class="icon-btn" title="Restart Claude"><svg class="i"><use href="#i-refresh"/></svg></span>
+        <span class="icon-btn" title="Show side panel (Alt+.)"><svg class="i"><use href="#i-sidebar"/></svg></span>
+      </div>
+      <div class="term mono"><div class="u"><span><span class="muted">&gt;</span> add a deadline filter to the funding table and keep it in the URL</span><span class="chip">18.2k tok · <span class="acc">$0.31</span> · 42s</span></div><div><span class="acc">●</span> Read(<span style="color:var(--text)">src/components/FundTable.vue</span>)
+<span class="muted">  ⎿  Read 214 lines</span>
+
+<span class="acc">●</span> Update(<span style="color:var(--text)">src/components/FundTable.vue</span>)
+<span class="muted">  ⎿  Updated with 18 additions and 3 removals</span></div><div class="diff inset"><span class="muted">141 </span>  const props = defineProps&lt;{ rows: Fund[] }&gt;()
+<span class="muted">142 </span><span class="acc">+ const deadline = useRouteQuery('deadline', 'all')</span>
+<span class="muted">143 </span><span class="acc">+ const visible = computed(() =&gt; filterByDeadline(props.rows, deadline.value))</span>
+<span class="muted">156 </span><span class="dng">- &lt;tr v-for="f in rows" :key="f.id"&gt;</span>
+<span class="muted">156 </span><span class="acc">+ &lt;tr v-for="f in visible" :key="f.id"&gt;</span></div><div>
+<span class="acc">●</span> Bash(<span style="color:var(--text)">npm run test -- FundTable</span>)
+<span class="muted">  ⎿  </span><span class="acc">12 passed</span><span class="muted"> (1.4s)</span>
+
+<span class="acc">●</span> Done. The table now filters by deadline (7 days, 30 days, all) and the choice
+  is stored in <span class="acc">?deadline=</span>, so it survives a reload.</div>
+        <div class="scroll-v" style="top:40px;height:120px"></div>
+      </div>
+      <div class="prompt mono"><span class="acc">&gt;</span><span>Ask Claude, or type / for commands</span></div>
+      <div class="prompt-hint"><span>shift+tab plan mode · @ file · ! shell</span><span>auto-accept off</span></div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="aside">
+      <div class="sec">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Usage</span><span class="end">this session</span></div>
+        <div class="sec-b">
+          <div class="kv"><span class="k">Context</span><span>124k / 200k · <b class="warn" style="font-weight:600">62%</b></span></div>
+          <div class="meter-wrap"><div class="ctx-bar"><i style="width:13%;background:var(--accent-dim)"></i><i style="width:29%;background:var(--accent)"></i><i style="width:20%;background:var(--info)"></i></div>
+            <div class="pace" style="left:80%;background:var(--warn)" title="Auto-compact at 80%"></div></div>
+          <div class="legend"><span><i style="background:var(--accent-dim)"></i>system 26k</span><span><i style="background:var(--accent)"></i>files 58k</span><span><i style="background:var(--info)"></i>chat 40k</span></div>
+          <div class="kv" style="margin-top:8px"><span class="k">In / out · cost</span><span>1.92M / 86k · $4.18</span></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Limits</span><span class="end">│ marks pace</span></div>
+        <div class="sec-b">
+          <div class="kv"><span class="k">5-hour</span><span>48% <span class="muted">· resets 22:00</span></span></div>
+          <div class="meter-wrap"><div class="meter"><i style="width:48%;background:var(--accent)"></i></div><div class="pace" style="left:65%"></div></div>
+          <div class="acc" style="font-size:12px">17% under pace · lasts past reset</div>
+          <div class="spark">
+            <i style="height:20%"></i><i style="height:25%"></i><i style="height:35%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:25%"></i><i style="height:30%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:95%;background:var(--accent)"></i><i style="height:75%;background:var(--accent)"></i><i style="height:45%;background:var(--accent)"></i><i style="height:30%;background:var(--accent)"></i>
+          </div>
+          <div class="kv" style="font-size:11px;margin-top:2px"><span class="k">17:00</span><span class="k">burn per 15 min</span><span class="k">now</span></div>
+          <div class="kv" style="margin-top:10px"><span class="k">Weekly</span><span class="warn">81% <span class="muted">· resets Mon</span></span></div>
+          <div class="meter-wrap"><div class="meter"><i style="width:81%;background:var(--warn)"></i></div><div class="pace" style="left:70%"></div></div>
+          <div class="warn" style="font-size:12px">11% over pace · runs out Sun ~18:00</div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Todos</span><span class="end">3 / 5</span></div>
+        <div class="sec-b">
+          <div class="todo"><svg class="i acc"><use href="#i-check"/></svg><span class="muted">read FundTable.vue</span></div>
+          <div class="todo"><svg class="i acc"><use href="#i-check"/></svg><span class="muted">add useRouteQuery</span></div>
+          <div class="todo"><svg class="i acc"><use href="#i-check"/></svg><span class="muted">wire filter + tests</span></div>
+          <div class="todo" style="color:var(--text)"><span class="dot" style="margin:0 3px"></span>add DeadlineChip styles</div>
+          <div class="todo"><span class="dot off" style="margin:0 3px"></span>update PLAN.md</div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Git</span><span class="end"><svg class="i" style="width:13px;height:13px;vertical-align:-2px"><use href="#i-branch"/></svg> main <span class="acc">↑2</span> ↓0</span></div>
+        <div class="sec-b mono" style="font-size:12px;line-height:22px">
+          <div class="kv"><span><span class="warn">M</span> FundTable.vue</span><span><span class="acc">+18</span> <span class="dng">-3</span></span></div>
+          <div class="kv"><span><span class="acc">A</span> useRouteQuery.ts</span><span class="acc">+41</span></div>
+          <div class="kv"><span><span class="acc">A</span> DeadlineChip.vue</span><span class="acc">+27</span></div>
+          <div class="kv"><span><span class="warn">M</span> FundTable.spec.ts</span><span><span class="acc">+22</span> <span class="dng">-1</span></span></div>
+          <div style="display:flex;gap:8px;margin-top:8px;font-family:var(--ui)"><span class="btn sm"><svg class="i" style="width:14px;height:14px"><use href="#i-review"/></svg>Review</span><span class="btn sm"><svg class="i" style="width:14px;height:14px"><use href="#i-commit"/></svg>Commit…</span></div>
+        </div>
+      </div>
+      <div class="sec" style="border-bottom:0">
+        <div class="sec-h"><svg class="i chev"><use href="#i-chev-d"/></svg><span class="label">Connections</span></div>
+        <div class="sec-b">
+          <div class="kv"><span class="k">MCP</span><span style="display:flex;gap:10px;align-items:center"><span><span class="dot"></span> github</span><span><span class="dot"></span> figma</span><span class="muted"><span class="dot off"></span> slack</span></span></div>
+          <div class="kv" style="margin-top:6px"><span class="k">Hooks</span><span><span class="acc">5 ok</span> · <span class="dng">1 failed</span></span></div>
+          <div class="muted" style="font-size:12px;margin-top:2px">PostToolUse · prettier: exit 2 · 20:09</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>Claude working</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i"><use href="#i-music"/></svg>Nils Frahm · Says</span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

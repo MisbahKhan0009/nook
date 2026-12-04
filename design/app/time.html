@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: time</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .grow { flex: 1; min-width: 0; }
+  .page { flex: 1; min-height: 0; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .head { height: 32px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .head h1 { margin: 0 8px 0 0; font: 600 16px var(--ui); color: var(--text); }
+  .seg { display: inline-flex; border: 1px solid var(--select); border-radius: 4px; overflow: hidden; height: 28px; }
+  .seg span { padding: 0 14px; display: flex; align-items: center; color: var(--text-2); }
+  .seg span.on { background: var(--select); color: var(--text); }
+  .seg span + span { border-left: 1px solid var(--select); }
+  .range { display: flex; align-items: center; gap: 2px; }
+  .range .lbl { min-width: 128px; text-align: center; font-weight: 600; color: var(--text); }
+  .range .icon-btn { border: 1px solid var(--select); width: 28px; height: 28px; }
+  .info-bar { height: 30px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-left: 2px solid var(--info); border-radius: 4px; color: var(--text-2); }
+  .info-bar svg.i { color: var(--info); width: 15px; height: 15px; }
+  .cols { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  .colL { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .colR { width: 440px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--bg-bar); border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; min-height: 0; }
+  .panel .ph { height: 34px; padding-left: 14px; }
+  .panel .pb { padding: 10px 14px 12px; flex: 1; min-height: 0; }
+  .tiles { display: flex; gap: 12px; flex-shrink: 0; }
+  .tile { flex: 1; height: 76px; padding: 10px 14px; background: var(--bg-bar); border: 1px solid var(--line); border-radius: 4px; }
+  .tile .big { font: 600 22px/28px var(--ui); color: var(--text); margin-top: 2px; }
+  .tile .big small { font: 12px var(--ui); color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .legend { display: flex; gap: 14px; color: var(--text-2); font-size: 12px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+  .pr { display: flex; align-items: center; gap: 10px; height: 36px; }
+  .pr .nm { width: 92px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .pr .nm i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .pr .track { flex: 1; height: 14px; background: var(--bg-pane); border-radius: 3px; position: relative; }
+  .pr .track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; display: block; }
+  .pr .t { width: 58px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .pr .pc { width: 34px; text-align: right; color: var(--text-2); font-size: 12px; }
+  .heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .heat .d { height: 34px; border-radius: 4px; font: 11px/1 var(--mono); display: flex; align-items: flex-start; padding: 5px 0 0 6px; color: var(--text-2); background: var(--line); position: relative; }
+  .heat .d.l1 { background: rgba(122,184,107,.20); }
+  .heat .d.l2 { background: rgba(122,184,107,.42); color: var(--text); }
+  .heat .d.l3 { background: var(--accent-dim); color: #e6f2e1; }
+  .heat .d.l4 { background: var(--accent); color: #12200e; font-weight: 700; }
+  .heat .d.fut { background: transparent; border: 1px dashed var(--select); color: var(--muted); }
+  .heat .d.today { outline: 2px solid var(--text); outline-offset: 1px; }
+  .heat .wd { font-size: 11px; color: var(--muted); text-align: center; letter-spacing: .06em; }
+  .heat .mo { grid-column: 1 / -1; }
+  .hl { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .hl i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .tip.hm { left: 238px; top: 150px; }
+  .sumrow { display: flex; justify-content: space-between; height: 26px; align-items: center; border-bottom: 1px solid var(--line); }
+  .sumrow:last-child { border-bottom: 0; }
+  .sumrow .k { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab" title="Back to the workspace (Esc)"><svg class="i"><use href="#i-chev-l"/></svg>Back to workspace <kbd>Esc</kbd></div>
+      <div class="tab on"><svg class="i"><use href="#i-time"/></svg>Time</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <div class="head">
+      <h1>Time</h1>
+      <div class="seg" title="Day (D), Week (W), Month (M)"><span>Day</span><span class="on">Week</span><span>Month</span></div>
+      <div class="range">
+        <span class="icon-btn" title="Previous week (Left)"><svg class="i"><use href="#i-chev-l"/></svg></span>
+        <span class="lbl">Nov 30 – Dec 6</span>
+        <span class="icon-btn" title="Next week (Right)"><svg class="i"><use href="#i-chev-r"/></svg></span>
+      </div>
+      <span class="btn-ghost sm" title="Jump to this week (T)">This week</span>
+      <span class="grow"></span>
+      <span class="btn" title="Save the range as CSV (E)"><svg class="i"><use href="#i-download"/></svg>Export CSV <kbd>E</kbd></span>
+    </div>
+
+    <div class="info-bar"><svg class="i"><use href="#i-info"/></svg>
+      <span>Time is tracked automatically while you work in nook. A span ends after <b style="color:var(--text);font-weight:600">5 minutes</b> idle.</span>
+      <span class="grow"></span><span class="btn-ghost sm" style="color:var(--info)">Change idle time</span>
+    </div>
+
+    <div class="cols">
+      <div class="colL">
+
+        <div class="tiles">
+          <div class="tile"><div class="label">This week</div><div class="big">31h 30m<small class="acc">▲ 12% vs last week</small></div></div>
+          <div class="tile"><div class="label">Claude active</div><div class="big">19h 05m<small>61%</small></div>
+            <div class="meter" style="margin-top:2px;height:4px"><i style="width:61%;background:var(--accent)"></i></div></div>
+          <div class="tile"><div class="label">You only</div><div class="big">12h 25m<small>39%</small></div>
+            <div class="meter" style="margin-top:2px;height:4px"><i style="width:39%;background:var(--info)"></i></div></div>
+          <div class="tile"><div class="label">Today</div><div class="big">3h 18m<small>5 spans</small></div></div>
+        </div>
+
+        <div class="panel" style="height:262px;flex-shrink:0">
+          <div class="ph"><span class="label">By day</span><span class="meta">hours</span><span class="grow"></span>
+            <div class="legend" style="margin-right:6px"><span><i style="background:var(--accent)"></i>fund-hub</span><span><i style="background:var(--info)"></i>api-gateway</span><span><i style="background:var(--warn)"></i>nook</span><span><i style="background:var(--accent-dim)"></i>docs-site</span></div>
+          </div>
+          <div class="pb" style="padding:6px 14px 8px">
+            <svg width="918" height="206" viewBox="0 0 918 206" style="display:block" font-family="Segoe UI Variable Text, Segoe UI, sans-serif" font-size="12">
+              <!-- gridlines: 0..10h, 16px per hour, baseline y=176 -->
+              <g stroke="#262d38" stroke-width="1">
+                <path d="M40 176.5H918"/><path d="M40 144.5H918"/><path d="M40 112.5H918"/><path d="M40 80.5H918"/><path d="M40 48.5H918"/><path d="M40 16.5H918"/>
+              </g>
+              <g fill="#bbc1cb" text-anchor="end">
+                <text x="30" y="180">0</text><text x="30" y="148">2</text><text x="30" y="116">4</text><text x="30" y="84">6</text><text x="30" y="52">8</text><text x="30" y="20">10</text>
+              </g>
+              <!-- slot width 125.4, bar 72 wide. Mon centre 103 -->
+              <!-- Mon 7.6h: 3.8 2.2 1.0 0.6 -->
+              <g>
+                <rect x="67" y="115.2" width="72" height="60.8" fill="#7ab86b"/>
+                <rect x="67" y="80" width="72" height="35.2" fill="#8fa3bf"/>
+                <rect x="67" y="64" width="72" height="16" fill="#d4a35a"/>
+                <rect x="67" y="54.4" width="72" height="9.6" fill="#4b6650"/>
+                <text x="103" y="47" text-anchor="middle" fill="#d3d8df">7.6h</text>
+                <text x="103" y="198" text-anchor="middle" fill="#bbc1cb">Mon</text>
+                <text x="103" y="198" dx="0" fill="none"></text>
+              </g>
+              <!-- Tue 7.9h: 4.4 1.6 1.4 0.5 -->
+              <g>
+                <rect x="192" y="105.6" width="72" height="70.4" fill="#7ab86b"/>
+                <rect x="192" y="80" width="72" height="25.6" fill="#8fa3bf"/>
+                <rect x="192" y="57.6" width="72" height="22.4" fill="#d4a35a"/>
+                <rect x="192" y="49.6" width="72" height="8" fill="#4b6650"/>
+                <text x="228" y="42" text-anchor="middle" fill="#d3d8df">7.9h</text>
+                <text x="228" y="198" text-anchor="middle" fill="#bbc1cb">Tue</text>
+              </g>
+              <!-- Wed 7.2h: 3.0 3.1 0.7 0.4 -->
+              <g>
+                <rect x="318" y="128" width="72" height="48" fill="#7ab86b"/>
+                <rect x="318" y="78.4" width="72" height="49.6" fill="#8fa3bf"/>
+                <rect x="318" y="67.2" width="72" height="11.2" fill="#d4a35a"/>
+                <rect x="318" y="60.8" width="72" height="6.4" fill="#4b6650"/>
+                <text x="354" y="53" text-anchor="middle" fill="#d3d8df">7.2h</text>
+                <text x="354" y="198" text-anchor="middle" fill="#bbc1cb">Wed</text>
+              </g>
+              <!-- Thu 5.5h: 2.6 1.6 1.0 0.3 -->
+              <g>
+                <rect x="443" y="134.4" width="72" height="41.6" fill="#7ab86b"/>
+                <rect x="443" y="108.8" width="72" height="25.6" fill="#8fa3bf"/>
+                <rect x="443" y="92.8" width="72" height="16" fill="#d4a35a"/>
+                <rect x="443" y="88" width="72" height="4.8" fill="#4b6650"/>
+                <text x="479" y="81" text-anchor="middle" fill="#d3d8df">5.5h</text>
+                <text x="479" y="198" text-anchor="middle" fill="#bbc1cb">Thu</text>
+              </g>
+              <!-- Fri (today) 3.3h: 2.0 0.6 0.5 0.2 -->
+              <g>
+                <rect x="568" y="144" width="72" height="32" fill="#7ab86b"/>
+                <rect x="568" y="134.4" width="72" height="9.6" fill="#8fa3bf"/>
+                <rect x="568" y="126.4" width="72" height="8" fill="#d4a35a"/>
+                <rect x="568" y="123.2" width="72" height="3.2" fill="#4b6650"/>
+                <text x="604" y="116" text-anchor="middle" fill="#7ab86b" font-weight="600">3.3h</text>
+                <text x="604" y="198" text-anchor="middle" fill="#7ab86b" font-weight="600">Fri · today</text>
+              </g>
+              <!-- Sat, Sun: not yet -->
+              <g>
+                <rect x="694.5" y="156.5" width="72" height="19" fill="none" stroke="#323944" stroke-dasharray="3 3"/>
+                <text x="730" y="198" text-anchor="middle" fill="#858d9a">Sat</text>
+                <rect x="820" y="156.5" width="72" height="19" fill="none" stroke="#323944" stroke-dasharray="3 3"/>
+                <text x="856" y="198" text-anchor="middle" fill="#858d9a">Sun</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1">
+          <div class="ph"><span class="label">Today, Fri Dec 4</span><span class="meta">3h 18m · 5 spans</span><span class="grow"></span>
+            <span class="muted" style="font-size:12px;margin-right:6px">each bar is one tracked span</span>
+          </div>
+          <div class="pb" style="padding:10px 14px 8px">
+            <!-- lane label column 0..100, axis x=104..904 (800px / 24h = 33.33 per hour) -->
+            <svg width="918" height="222" viewBox="0 0 918 222" style="display:block" font-family="Segoe UI Variable Text, Segoe UI, sans-serif" font-size="12">
+              <g fill="#bbc1cb">
+                <text x="0" y="33">fund-hub</text><text x="0" y="77">api-gateway</text><text x="0" y="121">nook</text><text x="0" y="165">docs-site</text>
+              </g>
+              <g fill="#1a1f29">
+                <rect x="104" y="12" width="800" height="32" rx="3"/><rect x="104" y="56" width="800" height="32" rx="3"/>
+                <rect x="104" y="100" width="800" height="32" rx="3"/><rect x="104" y="144" width="800" height="32" rx="3"/>
+              </g>
+              <g stroke="#262d38">
+                <path d="M104.5 8V180"/><path d="M204.5 8V180"/><path d="M304.5 8V180"/><path d="M404.5 8V180"/><path d="M504.5 8V180"/><path d="M604.5 8V180"/><path d="M704.5 8V180"/><path d="M804.5 8V180"/><path d="M904.5 8V180"/>
+              </g>
+              <!-- spans: x = 104 + hours * 33.333 -->
+              <rect x="406.7" y="14" width="33.3" height="28" rx="3" fill="#7ab86b"/>
+              <rect x="554.2" y="14" width="33.3" height="28" rx="3" fill="#7ab86b"/>
+              <rect x="448.3" y="58" width="20" height="28" rx="3" fill="#8fa3bf"/>
+              <rect x="477.3" y="102" width="16.7" height="28" rx="3" fill="#d4a35a"/>
+              <rect x="592.7" y="146" width="6.7" height="28" rx="2" fill="#4b6650"/>
+              <path d="M601.2 4V184" stroke="#d3d8df" stroke-width="1.5"/>
+              <rect x="580" y="186" width="42" height="18" rx="3" fill="#323944"/>
+              <text x="601" y="199" text-anchor="middle" fill="#d3d8df" font-size="11">14:55</text>
+              <g fill="#bbc1cb" text-anchor="middle" font-size="11">
+                <text x="104" y="216">00</text><text x="204" y="216">03</text><text x="304" y="216">06</text><text x="404" y="216">09</text><text x="504" y="216">12</text><text x="704" y="216">18</text><text x="804" y="216">21</text><text x="904" y="216">24</text>
+                <text x="604" y="216">15</text>
+              </g>
+            </svg>
+            <div style="display:flex;gap:28px;margin-top:10px;color:var(--text-2);font-size:12px">
+              <span><span class="muted">First active</span> 09:05</span><span><span class="muted">Longest span</span> 1h 00m · fund-hub</span><span><span class="muted">Idle gaps</span> 4 (over 5 min)</span><span class="grow"></span><span class="muted">idle after 5 min does not count</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="colR">
+
+        <div class="panel" style="flex-shrink:0">
+          <div class="ph"><span class="label">By project</span><span class="meta">share of week</span></div>
+          <div class="pb" style="padding:6px 14px 8px">
+            <div class="pr"><span class="nm"><i style="background:var(--accent)"></i>fund-hub</span><span class="track"><b style="width:100%;background:var(--accent)"></b></span><span class="t">15h 48m</span><span class="pc">50%</span></div>
+            <div class="pr"><span class="nm"><i style="background:var(--info)"></i>api-gateway</span><span class="track"><b style="width:57.6%;background:var(--info)"></b></span><span class="t">9h 06m</span><span class="pc">29%</span></div>
+            <div class="pr"><span class="nm"><i style="background:var(--warn)"></i>nook</span><span class="track"><b style="width:29.1%;background:var(--warn)"></b></span><span class="t">4h 36m</span><span class="pc">15%</span></div>
+            <div class="pr"><span class="nm"><i style="background:var(--accent-dim)"></i>docs-site</span><span class="track"><b style="width:12.7%;background:var(--accent-dim)"></b></span><span class="t">2h 00m</span><span class="pc">6%</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="flex-shrink:0">
+          <div class="ph"><span class="label">Last 5 weeks</span><span class="meta">Nov 2 – Dec 6</span></div>
+          <div class="pb" style="position:relative;padding:8px 14px 10px">
+            <div class="heat">
+              <span class="wd">MON</span><span class="wd">TUE</span><span class="wd">WED</span><span class="wd">THU</span><span class="wd">FRI</span><span class="wd">SAT</span><span class="wd">SUN</span>
+              <span class="d l3">2</span><span class="d l3">3</span><span class="d l2">4</span><span class="d l3">5</span><span class="d l2">6</span><span class="d l0">7</span><span class="d l1">8</span>
+              <span class="d l2">9</span><span class="d l3">10</span><span class="d l3">11</span><span class="d l4">12</span><span class="d l2">13</span><span class="d l1">14</span><span class="d l0">15</span>
+              <span class="d l3">16</span><span class="d l4">17</span><span class="d l3">18</span><span class="d l3">19</span><span class="d l2">20</span><span class="d l1">21</span><span class="d l0">22</span>
+              <span class="d l3">23</span><span class="d l4">24</span><span class="d l4">25</span><span class="d l3">26</span><span class="d l2">27</span><span class="d l1">28</span><span class="d l1">29</span>
+              <span class="d l3">30</span><span class="d l4">1</span><span class="d l3">2</span><span class="d l3">3</span><span class="d l2 today">4</span><span class="d fut">5</span><span class="d fut">6</span>
+            </div>
+            <div class="hl">less <i style="background:var(--line)"></i><i style="background:rgba(122,184,107,.20)"></i><i style="background:rgba(122,184,107,.42)"></i><i style="background:var(--accent-dim)"></i><i style="background:var(--accent)"></i> more</div>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1">
+          <div class="ph"><span class="label">Last 5 weeks, totals</span></div>
+          <div class="pb" style="padding:2px 14px">
+            <div class="sumrow"><span class="k">Total</span><span>121h 10m</span></div>
+            <div class="sumrow"><span class="k">Daily average</span><span>4h 08m</span></div>
+            <div class="sumrow"><span class="k">Longest day</span><span>Nov 24 · 9h 10m</span></div>
+            <div class="sumrow"><span class="k">Top project</span><span><span class="dot" style="margin-right:6px"></span>fund-hub · 52%</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>Claude working</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item" style="color:var(--text);background:var(--line)"><svg class="i"><use href="#i-clock"/></svg>3h 18m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -414,10 +414,11 @@ crates/
 ```
 
 ### Phase 8: Window mockups
-- [ ] `design/app/app.css`: the shared look (palette, Segoe UI 13 px for UI, mono 13 px for code, flat controls, 1 px `LINE` borders, 4 px radius on buttons and inputs only, no shadows except menus and toasts).
-- [ ] One static HTML mockup per screen at 1440×900 in `design/app/`, each with a PNG in `design/app/img/` (rendered by Playwright, Edge): workspace (title bar, tab strip, explorer, Claude pane, side panel, status bar), start page (recent, open folder, GitHub), repos dialog (clone or create), agents, background, review, fun, time, setup wizard, settings (a form over `config.toml`), toasts and the right-click menus.
-- [ ] Every control in the mockups is something you can click; the keyboard shortcut shows in its tooltip or menu.
-- [ ] `design/app/README.md` lists the screens. User approves before Phase 9 starts.
+- [x] `design/app/app.css`: the shared look (palette, Segoe UI 13 px for UI, mono 13 px for code, flat controls, 1 px `LINE` borders, 4 px radius on buttons and inputs only, no shadows except menus and toasts).
+- [x] One static HTML mockup per screen at 1440×900 in `design/app/`, each with a PNG in `design/app/img/` (rendered by Playwright, Edge): workspace (title bar, tab strip, explorer, Claude pane, side panel, status bar), start page (recent, open folder, GitHub), repos dialog (clone or create), agents, background, review, fun, time, setup wizard, settings (a form over `config.toml`), toasts and the right-click menus.
+- [x] Every control in the mockups is something you can click; the keyboard shortcut shows in its tooltip or menu.
+- [x] `design/app/README.md` lists the screens.
+- [ ] User approves the mockups before Phase 9 starts.
 
 ### Phase 9: Spike and core split
 - [ ] egui window with dark title bar (DWM), icon, saved size and position.
@@ -625,3 +626,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 7 | Install backend (plan, record, exact undo), `nook setup`/`uninstall`, full-screen setup wizard with GitHub device login, Explorer menu v1, Starship theme + profile block, WT scheme fragment, PATH, icon, README with screenshots. Final RAM 22.5 MB workspace. Not run on this PC |
 | 2026-12-04 | CI | GitHub Actions builds nook.exe on Windows (artifact `nook-windows-x64`), runs the tests, attaches the exe to a release on `v*` tags |
 | 2026-12-04 | Plan | Change of direction: native Windows app with egui, terminal UI to be replaced, mockups first. Part 2 (Phases 8 to 14) added to section 7 |
+| 2026-12-04 | 8 | Window mockups for 11 screens in `design/app/` (HTML + PNG), shared `app.css` and line icons. Waiting for approval |

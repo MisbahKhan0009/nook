@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: settings</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .nav { width: 240px; flex-shrink: 0; border-right: 1px solid var(--line); background: var(--bg-pane); display: flex; flex-direction: column; }
+  .nav .row { height: 34px; gap: 10px; padding: 0 14px; }
+  .nav .row svg.i { width: 16px; height: 16px; color: var(--muted); }
+  .nav .row.sel svg.i { color: var(--accent); }
+  .page { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pcols { flex: 1; min-height: 0; display: flex; gap: 0; overflow: hidden; position: relative; }
+  .pcol { flex: 1; min-width: 0; padding: 20px 28px 0; }
+  .pcol + .pcol { border-left: 1px solid var(--line); }
+  h2 { margin: 0 0 4px; font: 600 15px/20px var(--ui); color: var(--text); display: flex; align-items: center; gap: 8px; }
+  h2 + .sub { color: var(--muted); margin-bottom: 8px; }
+  .f { display: grid; grid-template-columns: 210px minmax(0,1fr); gap: 16px; align-items: center; min-height: 62px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .f:last-of-type { border-bottom: 0; }
+  .f .l { color: var(--text); }
+  .f .k { display: block; font: 11px/16px var(--mono); color: var(--muted); }
+  .f .h { display: block; font-size: 12px; color: var(--muted); }
+  .ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ctl .input { flex: 1; min-width: 0; white-space: nowrap; font: 13px var(--mono); }
+  .ctl .input.num { flex: 0 0 84px; justify-content: flex-end; }
+  .ctl .unit { color: var(--muted); }
+  .est { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid #5c4a2c; border-radius: 3px; color: var(--warn); font: 600 10px/14px var(--ui); letter-spacing: .04em; vertical-align: 1px; }
+  .slider { position: relative; flex: 1; height: 18px; }
+  .slider .tr { position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: var(--select); }
+  .slider .fl { position: absolute; left: 0; top: 7px; height: 4px; border-radius: 2px; background: var(--accent); width: 80%; }
+  .slider .th { position: absolute; left: calc(80% - 7px); top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent); }
+  .ptable { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  .ptable th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); height: 28px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  .ptable td { padding: 4px; border-bottom: 1px solid var(--line); }
+  .ptable td:first-child { font: 13px var(--mono); color: var(--text); width: 110px; }
+  .ptable .input { height: 26px; padding: 0 8px; justify-content: flex-end; font: 12px var(--mono); }
+  .foot { height: 46px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-top: 1px solid var(--line); background: var(--bg-bar); color: var(--muted); }
+  .foot code { font: 12px var(--mono); color: var(--text-2); }
+  .foot a { color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
+  .foot .grow { flex: 1; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>Settings — fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">4</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+      <div class="tab on"><svg class="i"><use href="#i-gear"/></svg>Settings</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search settings <kbd>Ctrl+,</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="nav">
+      <div class="ph"><span class="label">Settings</span></div>
+      <div style="padding:6px 0;flex:1">
+        <div class="row sel"><svg class="i"><use href="#i-gear"/></svg>General</div>
+        <div class="row"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+        <div class="row"><svg class="i"><use href="#i-bell"/></svg>Notifications</div>
+        <div class="row"><svg class="i"><use href="#i-clock"/></svg>Time tracking</div>
+        <div class="row"><svg class="i"><use href="#i-music"/></svg>Music</div>
+        <div class="row"><svg class="i"><use href="#i-github"/></svg>GitHub</div>
+        <div class="row"><svg class="i"><use href="#i-graph"/></svg>Limits &amp; prices</div>
+        <div class="row"><svg class="i"><use href="#i-info"/></svg>About</div>
+      </div>
+      <div style="padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px">nook 0.9.0 · config v1</div>
+    </div>
+
+    <div class="page">
+      <div class="ph" style="height:40px"><span class="label" style="color:var(--text)">General</span><span class="meta">· changes save as you make them</span><span class="grow"></span>
+        <span class="btn-ghost sm"><svg class="i" style="width:14px;height:14px"><use href="#i-undo"/></svg>Reset to defaults</span></div>
+
+      <div class="pcols">
+        <div class="pcol">
+          <h2><svg class="i muted"><use href="#i-gear"/></svg>General</h2>
+          <div class="sub">Where nook looks for things, and when it stops counting time.</div>
+
+          <div class="f"><div><span class="l">Music folder</span><span class="k">music_dir</span></div>
+            <div class="ctl"><div class="input">C:\Users\dev\Music</div><span class="btn"><svg class="i"><use href="#i-folder-open"/></svg>Browse…</span></div></div>
+
+          <div class="f"><div><span class="l">Clone folder</span><span class="k">clone_dir</span></div>
+            <div class="ctl"><div class="input">C:\dev</div><span class="btn"><svg class="i"><use href="#i-folder-open"/></svg>Browse…</span></div></div>
+
+
+          <div class="f"><div><span class="l">Weekly reset</span><span class="k">weekly_reset</span></div>
+            <div class="ctl"><div class="input" style="flex:0 0 150px">Mon 06:00<svg class="i muted" style="margin-left:auto"><use href="#i-chev-d"/></svg></div><span class="est">est</span><span class="muted" style="font-size:12px">when your weekly limit starts over</span></div></div>
+
+          <div class="f"><div><span class="l">Desktop notifications</span><span class="k">notify</span></div>
+            <div class="ctl"><span class="toggle on"></span><span class="t2">On</span><span class="muted" style="font-size:12px;margin-left:8px">Windows toasts when nook is not focused</span></div></div>
+
+          <div class="f"><div><span class="l">ASCII fallback</span><span class="k">ascii_fallback</span></div>
+            <div class="ctl"><span class="toggle"></span><span class="t2">Off</span><span class="muted" style="font-size:12px;margin-left:8px">plain characters in the terminal pane</span></div></div>
+
+          <h2 style="margin-top:22px"><svg class="i muted"><use href="#i-claude"/></svg>Claude</h2>
+          <div class="sub">How nook watches and wraps Claude Code.</div>
+
+          <div class="f"><div><span class="l">Auto-compact at</span><span class="k">auto_compact_pct</span></div>
+            <div class="ctl"><div class="slider"><div class="tr"></div><div class="fl"></div><div class="th"></div></div><div class="input num" style="flex:0 0 64px">80</div><span class="unit">%</span></div></div>
+
+          <div class="f"><div><span class="l">Wrap background jobs</span><span class="k">bg_wrapper</span></div>
+            <div class="ctl"><span class="toggle on"></span><span class="t2">On</span><span class="muted" style="font-size:12px;margin-left:8px">runs Bash through <code style="font:12px var(--mono)">nook run</code> to list jobs</span></div></div>
+          <div class="inset" style="margin-top:22px;padding:12px 14px;display:flex;gap:10px;color:var(--text-2)">
+            <svg class="i info" style="margin-top:1px"><use href="#i-info"/></svg>
+            <div>Every key is optional. A missing key uses its default, and a file nook cannot read falls back to defaults and shows the error here.</div>
+          </div>
+        </div>
+
+        <div class="pcol">
+          <h2><svg class="i muted"><use href="#i-graph"/></svg>Limits &amp; prices</h2>
+          <div class="sub">Only used when Claude Code reports no limits or cost. Values from here show as est.</div>
+
+          <div class="f"><div><span class="l">5-hour limit<span class="est">est</span></span><span class="k">limits.five_hour_tokens</span></div>
+            <div class="ctl"><div class="input" style="max-width:170px;justify-content:flex-end">2,200,000</div><span class="unit">tokens</span></div></div>
+
+          <div class="f"><div><span class="l">Weekly limit<span class="est">est</span></span><span class="k">limits.weekly_tokens</span></div>
+            <div class="ctl"><div class="input" style="max-width:170px;justify-content:flex-end">28,000,000</div><span class="unit">tokens</span></div></div>
+
+          <div style="margin-top:14px;display:flex;align-items:center;gap:8px">
+            <span class="label">Prices</span><span class="est" style="margin-left:0">est</span><span class="muted" style="font-size:12px">USD per million tokens, <code style="font:11px var(--mono)">[prices.usd_per_mtok]</code></span>
+            <span style="flex:1"></span><span class="btn sm"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>Add model</span>
+          </div>
+          <table class="ptable">
+            <tr><th>Model</th><th style="text-align:right">Input</th><th style="text-align:right">Output</th><th style="text-align:right">Cache write</th><th style="text-align:right">Cache read</th><th style="width:28px"></th></tr>
+            <tr><td>opus</td><td><div class="input">15.00</div></td><td><div class="input">75.00</div></td><td><div class="input">18.75</div></td><td><div class="input">1.50</div></td><td><span class="icon-btn" title="Remove"><svg class="i"><use href="#i-trash"/></svg></span></td></tr>
+            <tr><td>sonnet</td><td><div class="input">3.00</div></td><td><div class="input">15.00</div></td><td><div class="input">3.75</div></td><td><div class="input">0.30</div></td><td><span class="icon-btn" title="Remove"><svg class="i"><use href="#i-trash"/></svg></span></td></tr>
+            <tr><td>haiku</td><td><div class="input">1.00</div></td><td><div class="input">5.00</div></td><td><div class="input">1.25</div></td><td><div class="input">0.10</div></td><td><span class="icon-btn" title="Remove"><svg class="i"><use href="#i-trash"/></svg></span></td></tr>
+          </table>
+
+          <div class="inset" style="margin-top:20px;padding:12px 14px;display:flex;gap:10px;color:var(--text-2)">
+            <svg class="i info" style="margin-top:1px"><use href="#i-info"/></svg>
+            <div>Fields marked <span class="est" style="margin-left:0">est</span> are your own estimates. nook shows them with an <b style="font-weight:600;color:var(--text)">est</b> label next to every meter and cost that uses them.<br><span class="muted">Context size and token counts come from Claude Code and are measured.</span></div>
+          </div>
+
+          <h2 style="margin-top:22px"><svg class="i muted"><use href="#i-clock"/></svg>Time tracking</h2>
+          <div class="sub">Only active minutes count toward time spent.</div>
+          <div class="f"><div><span class="l">Idle timeout</span><span class="k">idle_minutes</span></div>
+            <div class="ctl"><div class="input num">5</div><span class="unit">minutes</span><span class="h muted" style="font-size:12px;margin-left:8px">then pauses the timer</span></div></div>
+
+        </div>
+      </div>
+
+      <div class="foot">
+        <svg class="i"><use href="#i-note"/></svg>
+        <span>Saved to <code>~/.nook/config.toml</code></span>
+        <a title="Open in your editor"><svg class="i" style="width:14px;height:14px"><use href="#i-external"/></svg>Open file</a>
+        <span class="grow"></span>
+        <span><span class="dot" style="margin-right:6px"></span>All changes saved</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item" style="background:var(--line);color:var(--text-2)"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

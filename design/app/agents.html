@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nook: agents</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  .seg { display: inline-flex; border: 1px solid var(--select); border-radius: 4px; overflow: hidden; height: 24px; }
+  .seg span { padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 12px; }
+  .seg span + span { border-left: 1px solid var(--select); }
+  .seg span.on { background: var(--select); color: var(--text); }
+  .seg svg.i { width: 13px; height: 13px; }
+  .graph { padding: 10px 18px 6px; display: flex; justify-content: center; border-bottom: 1px solid var(--line); }
+  .tlwrap { padding: 8px 14px 10px 14px; border-bottom: 1px solid var(--line); position: relative; }
+  .lane { display: flex; align-items: center; height: 22px; position: relative; }
+  .lane.selr { background: #20262f; }
+  .lane .ln { width: 116px; flex-shrink: 0; color: var(--text-2); font-size: 12px; padding-left: 4px; }
+  .lane.selr .ln { color: var(--text); }
+  .track { position: relative; flex: 1; height: 12px; }
+  .track i { position: absolute; top: 0; height: 12px; border-radius: 2px; }
+  .track em { position: absolute; left: 62%; top: -3px; font-style: normal; color: var(--muted); font-size: 11px; }
+  .axis { position: relative; height: 18px; margin-left: 116px; border-top: 1px solid var(--line); margin-top: 2px; }
+  .axis span { position: absolute; top: 3px; transform: translateX(-50%); font-size: 11px; color: var(--muted); }
+  .axis span.nowl { transform: translateX(-100%); color: var(--warn); }
+  .grid { position: absolute; left: 130px; right: 14px; top: 8px; bottom: 28px; pointer-events: none; }
+  .grid b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .grid .now { position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: var(--warn); }
+  .lane .track { z-index: 1; }
+  .legend { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .trow, .thead { display: flex; align-items: center; height: 26px; padding: 0 14px; gap: 10px; color: var(--text-2); }
+  .thead { height: 24px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .trow:hover { background: #20262f; }
+  .trow.sel { background: var(--line); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+  .c1 { width: 14px; } .c2 { width: 150px; padding-left: calc(var(--d, 0) * 14px); } .c3 { width: 70px; } .c4 { width: 90px; }
+  .c5 { flex: 1; } .c6, .c7 { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+  .thead .c2 { padding-left: 0; }
+  .kvg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; padding: 10px 16px 4px; }
+  .log { flex: 1; margin: 0 16px; padding: 8px 10px; overflow: hidden; position: relative; white-space: pre; color: var(--text-2); min-height: 0; }
+  .msg { display: flex; gap: 8px; padding: 10px 16px 14px; }
+  .msg .input { flex: 1; }
+  .caret { display: inline-block; width: 7px; height: 14px; background: var(--accent); vertical-align: -2px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--select); overflow: hidden; margin: 8px 16px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <div class="titlebar">
+    <span class="logo">◆</span><span>fund-hub — nook</span><span class="spacer"></span>
+    <div class="caption">
+      <span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span>
+      <span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span>
+      <span class="close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="project"><span class="acc">◆</span> fund-hub <svg class="i chev" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></div>
+    <div class="tabs">
+      <div class="tab"><svg class="i"><use href="#i-claude"/></svg>Claude</div>
+      <div class="tab on"><svg class="i"><use href="#i-agents"/></svg>Agents <span class="badge">3</span></div>
+      <div class="tab"><svg class="i"><use href="#i-bg"/></svg>Background <span class="badge">2</span></div>
+      <div class="tab"><svg class="i"><use href="#i-review"/></svg>Review <span class="badge warn">4</span></div>
+      <div class="tab"><svg class="i"><use href="#i-shell"/></svg>Shell</div>
+      <div class="tab"><svg class="i"><use href="#i-fun"/></svg>Fun</div>
+    </div>
+    <div class="cmdbox"><svg class="i"><use href="#i-search"/></svg>Search files or run a command <kbd>Ctrl+P</kbd></div>
+    <div class="stats">
+      <span>CPU <b>21%</b></span>
+      <span>RAM <b>7.9 / 16 GB</b></span>
+      <span>nook <b class="ok">48 MB</b></span>
+      <span>Net <b>↓18.4 ↑4.2</b></span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <div class="main">
+      <div class="ph on"><span class="label">Agent graph</span><span class="meta">· 3 running · 1 done · 1 failed · 1 queued</span><span class="grow"></span>
+        <div class="seg"><span title="Graph only"><svg class="i"><use href="#i-agents"/></svg>Graph</span><span title="Timeline only"><svg class="i"><use href="#i-list"/></svg>Timeline</span><span class="on" title="Graph and timeline"><svg class="i"><use href="#i-split"/></svg>Split</span></div>
+        <span class="icon-btn" title="Re-layout graph"><svg class="i"><use href="#i-refresh"/></svg></span>
+      </div>
+      <div class="graph"><svg width="852" height="238" viewBox="0 0 852 238" style="display:block"><path d="M426.0 64V80.0H105.0V96" fill="none" stroke="var(--accent-dim)" stroke-width="1.5"/><path d="M426.0 64V80.0H310.0V96" fill="none" stroke="var(--accent-dim)" stroke-width="1.5"/><path d="M426.0 64V80.0H515.0V96" fill="none" stroke="var(--accent-dim)" stroke-width="1.5"/><path d="M426.0 64V80.0H720.0V96" fill="none" stroke="var(--accent-dim)" stroke-width="1.5"/><path d="M310.0 148V163.0H310.0V178" fill="none" stroke="var(--accent-dim)" stroke-width="1.5"/><g><rect x="341" y="12" width="170" height="52" rx="6" fill="#1f2a24" stroke="var(--accent)" stroke-width="1.5"/><circle cx="355" cy="28" r="4" fill="var(--accent)"/><text x="367" y="32" fill="var(--text)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">main</text><text x="501" y="32" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">opus 5.5</text><text x="355" y="52" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">orchestrating · 2:51</text></g><g><rect x="20" y="96" width="170" height="52" rx="6" fill="var(--bg-bar)" stroke="var(--select)" stroke-width="1"/><circle cx="34" cy="112" r="4" fill="var(--muted)"/><text x="46" y="116" fill="var(--text-2)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">explore-routes</text><text x="180" y="116" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">haiku 4.5</text><text x="34" y="136" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">done · 0:48</text></g><g><rect x="225" y="96" width="170" height="52" rx="6" fill="#1f2a24" stroke="var(--accent)" stroke-width="1.5"/><circle cx="239" cy="112" r="4" fill="var(--accent)"/><text x="251" y="116" fill="var(--text)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">write-tests</text><text x="385" y="116" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">sonnet 5.5</text><text x="239" y="136" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">9 calls · 1:12</text></g><g><rect x="430" y="96" width="170" height="52" rx="6" fill="#1f2a24" stroke="var(--accent)" stroke-width="1.5"/><circle cx="444" cy="112" r="4" fill="var(--accent)"/><text x="456" y="116" fill="var(--text)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">style-chip</text><text x="590" y="116" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">sonnet 5.5</text><text x="444" y="136" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">editing DeadlineChip.vue</text></g><g><rect x="635" y="96" width="170" height="52" rx="6" fill="var(--bg-pane)" stroke="var(--select)" stroke-width="1.5" stroke-dasharray="4 3"/><circle cx="649" cy="112" r="4" fill="var(--select)"/><text x="661" y="116" fill="var(--text-2)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">update-docs</text><text x="795" y="116" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">sonnet 5.5</text><text x="649" y="136" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">queued · waits on tests</text></g><g><rect x="225" y="178" width="170" height="52" rx="6" fill="#2a1f1f" stroke="var(--danger)" stroke-width="1.5"/><circle cx="239" cy="194" r="4" fill="var(--danger)"/><text x="251" y="198" fill="var(--text)" font-size="13" font-weight="600" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">lint-fix</text><text x="385" y="198" fill="var(--muted)" font-size="11" text-anchor="end" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">haiku 4.5</text><text x="239" y="218" fill="var(--text-2)" font-size="12" font-family="Segoe UI Variable Text,Segoe UI,sans-serif">exit 2 · eslint · 0:21</text></g><rect x="221" y="92" width="178" height="60" rx="9" fill="none" stroke="var(--info)" stroke-width="1" stroke-dasharray="2 3"/></svg></div>
+      <div class="ph"><span class="label">Timeline</span><span class="meta">· since 20:11:00</span><span class="legend" style="margin-left:6px"><span><i style="background:var(--info)"></i>read</span><span><i style="background:var(--accent)"></i>edit</span><span><i style="background:var(--warn)"></i>shell</span><span><i style="background:var(--select)"></i>thinking</span><span><i style="background:var(--danger)"></i>failed</span></span><span class="grow"></span><span class="btn-ghost sm" title="Zoom to last 60 s">Last 60 s</span></div>
+      <div class="tlwrap">
+        <div class="grid"><b style="left:0.00%"></b><b style="left:31.58%"></b><b style="left:63.16%"></b><b style="left:94.74%"></b><div class="now"></div></div>
+        <div class="lane"><span class="ln">main</span><div class="track"><i style="left:0.00%;width:4.21%;background:var(--select)"></i><i style="left:4.21%;width:27.37%;background:var(--info)"></i><i style="left:31.58%;width:5.26%;background:var(--select)"></i><i style="left:36.84%;width:15.79%;background:var(--warn)"></i><i style="left:52.63%;width:26.32%;background:var(--select)"></i><i style="left:78.95%;width:21.05%;background:var(--accent)"></i></div></div><div class="lane"><span class="ln">explore-routes</span><div class="track"><i style="left:4.21%;width:11.58%;background:var(--info)"></i><i style="left:20.00%;width:9.47%;background:var(--select)"></i></div></div><div class="lane selr"><span class="ln">write-tests</span><div class="track"><i style="left:31.58%;width:6.32%;background:var(--info)"></i><i style="left:37.89%;width:14.74%;background:var(--accent)"></i><i style="left:52.63%;width:5.26%;background:var(--warn)"></i><i style="left:57.89%;width:12.63%;background:var(--accent)"></i><i style="left:70.53%;width:8.42%;background:var(--warn)"></i><i style="left:78.95%;width:21.05%;background:var(--select)"></i></div></div><div class="lane"><span class="ln">style-chip</span><div class="track"><i style="left:36.84%;width:7.89%;background:var(--info)"></i><i style="left:44.74%;width:21.05%;background:var(--accent)"></i><i style="left:65.79%;width:7.89%;background:var(--select)"></i><i style="left:73.68%;width:26.32%;background:var(--accent)"></i></div></div><div class="lane"><span class="ln">lint-fix</span><div class="track"><i style="left:58.95%;width:7.37%;background:var(--warn)"></i><i style="left:66.32%;width:3.68%;background:var(--danger)"></i></div></div><div class="lane"><span class="ln">update-docs</span><div class="track"><em>waiting</em></div></div>
+        <div class="axis"><span style="left:0.00%">20:11</span><span style="left:31.58%">20:12</span><span style="left:63.16%">20:13</span><span style="left:94.74%">20:14</span><span class="nowl" style="left:100%">now</span></div>
+      </div>
+      <div class="ph"><span class="label">Agents</span><span class="meta">· 42.6k tok · <span class="acc">$0.71</span></span><span class="grow"></span><span class="btn-ghost sm"><svg class="i" style="width:13px;height:13px"><use href="#i-filter"/></svg>All</span></div>
+      <div class="thead"><span class="c1"></span><span class="c2">Agent</span><span class="c3">Status</span><span class="c4">Model</span><span class="c5">Now</span><span class="c6">Tokens</span><span class="c7">Time</span></div>
+<div class="trow " style="--d:0"><span class="c1"><span class="dot"></span></span><span class="c2">main</span><span class="c3"><span class="acc">running</span></span><span class="c4 muted">opus 5.5</span><span class="c5">orchestrating</span><span class="c6">18.4k</span><span class="c7">2:51</span></div>
+<div class="trow " style="--d:1"><span class="c1"><span class="dot off"></span></span><span class="c2">explore-routes</span><span class="c3"><span class="muted">done</span></span><span class="c4 muted">haiku 4.5</span><span class="c5">finished</span><span class="c6">3.2k</span><span class="c7">0:48</span></div>
+<div class="trow sel" style="--d:1"><span class="c1"><span class="dot"></span></span><span class="c2">write-tests</span><span class="c3"><span class="acc">running</span></span><span class="c4 muted">sonnet 5.5</span><span class="c5">Edit FundTable.spec.ts</span><span class="c6">8.1k</span><span class="c7">1:12</span></div>
+<div class="trow " style="--d:2"><span class="c1"><span class="dot danger"></span></span><span class="c2">lint-fix</span><span class="c3"><span class="dng">failed</span></span><span class="c4 muted">haiku 4.5</span><span class="c5">eslint exited 2</span><span class="c6">1.9k</span><span class="c7">0:21</span></div>
+<div class="trow " style="--d:1"><span class="c1"><span class="dot"></span></span><span class="c2">style-chip</span><span class="c3"><span class="acc">running</span></span><span class="c4 muted">sonnet 5.5</span><span class="c5">Edit DeadlineChip.vue</span><span class="c6">7.6k</span><span class="c7">1:35</span></div>
+<div class="trow " style="--d:1"><span class="c1"><span class="dot off"></span></span><span class="c2">update-docs</span><span class="c3"><span class="muted">queued</span></span><span class="c4 muted">sonnet 5.5</span><span class="c5">waits on write-tests</span><span class="c6">0</span><span class="c7">-</span></div>
+    </div>
+
+    <div class="aside" style="width:440px;display:flex;flex-direction:column">
+      <div class="ph on"><span class="label">write-tests</span><span class="meta"><span class="dot" style="margin-right:5px"></span>running</span><span class="grow"></span>
+        <span class="btn sm" title="Send a message to this agent"><svg class="i" style="width:14px;height:14px"><use href="#i-message"/></svg>Message…</span>
+        <span class="btn sm danger" title="Stop this agent (asks first) · Ctrl+Shift+K"><svg class="i" style="width:14px;height:14px"><use href="#i-stop"/></svg>Stop</span>
+      </div>
+      <div class="kvg">
+        <div class="kv"><span class="k">Model</span><span>sonnet 5.5</span></div>
+        <div class="kv"><span class="k">Parent</span><span>main</span></div>
+        <div class="kv"><span class="k">Duration</span><span>1:12</span></div>
+        <div class="kv"><span class="k">Tool calls</span><span>9</span></div>
+        <div class="kv"><span class="k">Tokens</span><span>8.1k <span class="muted">in 6.4k · out 1.7k</span></span></div>
+        <div class="kv"><span class="k">Cost</span><span>$0.09 <span class="muted">est</span></span></div>
+      </div>
+      <div style="padding:12px 16px 0"><div class="label" style="margin-bottom:4px">Task from main</div>
+        <div class="t2">Add tests for the deadline filter in FundTable.spec.ts: 7 days, 30 days, all, and that the choice syncs to <span class="acc mono" style="font-size:12px">?deadline=</span>.</div></div>
+      <div style="padding:12px 16px 0"><div class="kv"><span class="label">Progress</span><span class="muted">2 of 3 todos</span></div></div>
+      <div class="bar"><i style="width:66%"></i></div>
+      <div style="padding:4px 16px 6px;display:flex;align-items:center"><span class="label">Live log</span><span style="flex:1"></span><span class="btn-ghost sm"><svg class="i" style="width:13px;height:13px"><use href="#i-copy"/></svg>Copy</span></div>
+      <div class="log inset mono" style="font-size:12px;line-height:19px"><span class="muted">20:12:21</span> <span class="info">Read</span> src/composables/useRouteQuery.ts
+<span class="muted">20:12:33</span> <span class="info">Read</span> package.json
+<span class="muted">20:12:40</span> <span class="acc">Edit</span> tests/FundTable.spec.ts <span class="acc">+18</span>
+<span class="muted">20:12:48</span> <span class="warn">Bash</span> npx vitest --version
+<span class="muted">20:12:49</span>   vitest/2.1.8
+<span class="muted">20:12:55</span> <span class="acc">Edit</span> tests/FundTable.spec.ts <span class="acc">+6</span>
+<span class="muted">20:13:02</span> <span class="info">Read</span> src/components/FundTable.vue
+<span class="muted">20:13:04</span> <span class="info">Read</span> tests/FundTable.spec.ts
+<span class="muted">20:13:11</span> <span class="acc">Edit</span> tests/FundTable.spec.ts <span class="acc">+22</span> <span class="dng">-1</span>
+<span class="muted">20:13:14</span> <span class="warn">Bash</span> npm run test -- FundTable
+<span class="muted">20:13:16</span>   <span class="acc">✔</span> filters to 7 days
+<span class="muted">20:13:16</span>   <span class="acc">✔</span> filters to 30 days
+<span class="muted">20:13:16</span>   <span class="acc">✔</span> shows all rows
+<span class="muted">20:13:16</span>   <span class="dng">✘</span> syncs choice to ?deadline=
+<span class="muted">20:13:16</span>   <span class="dng">expected "30d", received "all"</span>
+<span class="muted">20:13:19</span> <span class="acc">Edit</span> tests/FundTable.spec.ts <span class="acc">+4</span> <span class="dng">-2</span>
+<span class="muted">20:13:22</span> <span class="warn">Bash</span> npm run test -- FundTable
+<span class="muted">20:13:24</span>   <span class="acc">✔</span> 4 passed <span class="muted">(1.1s)</span>
+<span class="muted">20:13:26</span> thinking<span class="caret" style="margin-left:6px"></span>
+<div class="scroll-v" style="top:10px;height:150px"></div></div>
+      <div class="msg">
+        <div class="input focus"><svg class="i" style="width:14px;height:14px"><use href="#i-message"/></svg><span class="ph-text">Message write-tests…</span></div>
+        <span class="btn primary"><svg class="i" style="width:14px;height:14px"><use href="#i-send"/></svg>Send</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="item" style="color:var(--text-2)"><span class="dot"></span>3 agents running</span>
+    <span class="item"><svg class="i"><use href="#i-branch"/></svg>main ↑2</span>
+    <span class="item"><svg class="i"><use href="#i-clock"/></svg>2h 41m today</span>
+    <span class="grow"></span>
+    <span class="item"><svg class="i"><use href="#i-music"/></svg>Nils Frahm · Says</span>
+    <span class="item"><svg class="i acc"><use href="#i-bell"/></svg>Notify on</span>
+    <span class="item">PowerShell 7.5</span>
+    <span class="item"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+
+</div>
+<script src="icons.js"></script>
+</body>
+</html>
