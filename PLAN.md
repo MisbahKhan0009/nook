@@ -376,13 +376,14 @@ Refined plan (2026-12-04):
 - **Safety while building**: the backend and the wizard are tested only against the fake system and temp dirs. `nook setup` and `nook uninstall` are not run on this machine by the agents; the user runs them.
 - **Agents**: S1 install backend + `nook setup/uninstall` CLI, S2 wizard UI + `assets/starship.toml` in parallel; then S3 wires the wizard (first run, GitHub login flow, step screens), README. Last: release build and the final RAM table.
 
-- [ ] Setup wizard (8.10) shown on first run and by `nook setup`, steps: welcome, Claude Code, GitHub accounts, shell and prompt, Explorer menu, done.
-- [ ] Explorer "Open with nook" (8.11).
-- [ ] `assets/starship.toml` matching `Prompt.dc.html`: two-line prompt, `╭─ ◆ <folder> <dir> ⎇ <branch> ↑n ●n` right side runtime, duration, clock, `╰─❯` green, red after failure.
-- [ ] `nook setup` installs Starship (via `winget install Starship.Starship` if missing, ask first), adds init line to `$PROFILE` (backup first), installs Windows Terminal scheme + JetBrains Mono check, adds `nook` to PATH.
-- [ ] `nook uninstall` reverses all of it.
-- [ ] README with install, keys, screenshots.
-- [ ] Release build, final RAM table.
+- [x] Setup wizard (8.10) shown on first run and by `nook setup`, steps: welcome, Claude Code, GitHub accounts, shell and prompt, Explorer menu, done.
+- [x] Explorer "Open with nook" (8.11).
+- [x] `assets/starship.toml` matching `Prompt.dc.html`: two-line prompt, `╭─ ◆ <folder> <dir> ⎇ <branch> ↑n ●n` right side runtime, duration, clock, `╰─❯` green, red after failure.
+- [x] `nook setup` installs Starship (via `winget install Starship.Starship` if missing, ask first), adds init line to `$PROFILE` (backup first), installs Windows Terminal scheme + JetBrains Mono check, adds `nook` to PATH.
+- [x] `nook uninstall` reverses all of it.
+- [x] README with install, keys, screenshots.
+- [x] Release build, final RAM table.
+- Note: 968 tests (648 nook + 320 nook-games). The install backend runs every change through a `System` trait and is tested only on a fake system and temp folders (round trips byte-identical, idempotent, dry run writes nothing); `nook setup` and `nook uninstall` were never run on this machine, so the registry, PATH, profile, winget, Windows Terminal fragment and the real `gh auth login` flow still need the user (`docs/manual-test.md`). The Explorer entry is v1 (classic menu, "Show more options" on Windows 11); the v2 compact-menu handler (sparse MSIX + certificate) is not built. Icon embedded with `embed-resource`. First bare `nook` opens the wizard once (`~/.nook/setup-seen`). Final RAM: workspace 22.5 MB, launcher/wizard 11.1 to 11.8 MB, Go bot est 35.2 MB; agents and music scenarios not measured.
 
 ---
 
@@ -563,3 +564,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 4 | Review tab (diff, reviewed state, revert hunk, notes to Claude, commit reviewed files, P push), in-app toasts + native toast when unfocused. RAM 21.7 MB |
 | 2026-12-04 | 5 | Launcher on bare `nook`, recent list, folder browser, repos via `gh` (owners, cache, clone, create), Ctrl+R/O/G overlays opening other workspaces in a new WT tab, time tracking to `time.jsonl` and the time screen with CSV export. RAM 24.2 MB, launcher 11.1 MB |
 | 2026-12-04 | 6 | `nook-games` crate with all 22 games and coded bots, Fun tab (list, board, this game, records, autosave), music (Windows media session + local folder player with visualizer). RAM 21.8 MB idle, Go thinking est 36.7 MB |
+| 2026-12-04 | 7 | Install backend (plan, record, exact undo), `nook setup`/`uninstall`, full-screen setup wizard with GitHub device login, Explorer menu v1, Starship theme + profile block, WT scheme fragment, PATH, icon, README with screenshots. Final RAM 22.5 MB workspace. Not run on this PC |

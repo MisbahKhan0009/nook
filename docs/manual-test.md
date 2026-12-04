@@ -99,3 +99,16 @@ Needs `nook setup` (Phase 2). Background wrapping can be turned off with `bg_wra
 | 9 | Play music in Spotify or a browser | Music box shows the title, app, position; `space` `,` `.` control it; bottom bar shows `♪ <title>` | |
 | 10 | Set `music_dir`, press `m` | Local folder plays with a moving visualizer; `s` shuffle, `r` repeat | |
 | 11 | Look at every game once | Boards fit at your usual window size; glyphs render in your font | |
+
+## Phase 7: setup and uninstall (run these yourself; nothing here was run on this PC)
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | `nook setup --dry-run` | Prints each step's exact changes; nothing written | |
+| 2 | First bare `nook` | Wizard opens once; `esc` on step 1 goes to the launcher; never shows again | |
+| 3 | Wizard, Claude step, enter twice | Plan shown, then hooks + status line added; `~/.claude/settings.json.nook-bak` kept | |
+| 4 | GitHub step, `a` | Browser opens at github.com/login/device; the code shows; `c` copies it; account appears after approval | |
+| 5 | Shell step | Starship installed via winget only after you confirm; profile block between `# >>> nook >>>` markers; new pwsh shows the two-line prompt; scheme `nook` listed in Windows Terminal | |
+| 6 | Explorer step | Right-click a folder → Show more options → Open with nook opens a WT tab there | |
+| 7 | PATH step | New terminal: `nook` runs from any folder | |
+| 8 | `nook uninstall` | Everything above removed; profile otherwise byte-identical; Starship left installed with a note | |
