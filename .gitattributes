@@ -1,0 +1,2 @@
+# Embedded into nook.exe and written as-is to ~/.config/nook-starship.toml: keep LF everywhere.
+assets/starship.toml text eol=lf
