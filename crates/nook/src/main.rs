@@ -5,6 +5,7 @@
 //! headless for design comparison.
 
 mod app;
+mod bench;
 mod bg;
 mod capture;
 mod config;
@@ -131,6 +132,8 @@ enum DevCmd {
     },
     /// Print every glyph with its ASCII fallback, for the terminal font check.
     Glyphs,
+    /// Play one move against the hardest Chess and Go bots and sample RAM while they think.
+    BenchGames,
 }
 
 #[derive(Subcommand)]
@@ -222,6 +225,7 @@ fn main() {
                 glyphs::print_check();
                 Ok(())
             }
+            DevCmd::BenchGames => bench::run(),
         },
     };
     if let Err(e) = result {

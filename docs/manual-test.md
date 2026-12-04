@@ -83,3 +83,19 @@ Needs `nook setup` (Phase 2). Background wrapping can be turned off with `bg_wra
 | 9 | Inside a workspace (explorer focused): Ctrl+R, pick another workspace | It opens in a new Windows Terminal tab; this Claude session keeps running | |
 | 10 | Work for 15 min, then Ctrl+P → time | Today timeline and week bars show that time; Claude minutes counted as Claude active | |
 | 11 | `d` `w` `m`, ← →, `e` | Views switch; ranges move; CSV written to `~/.nook/time-<range>.csv` | |
+
+## Phase 6: fun tab and music
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Alt+6 | Game list (ARCADE, BOARD, PUZZLE) with save text; music box; nothing ticking until a game is opened | |
+| 2 | Enter on Ludo, `space`, `1`-`4` | Dice, token moves, bots move about every half second, log beside the board | |
+| 3 | `esc`, switch tab, come back | Game paused and saved; `◐ move N` in the list; board restored exactly | |
+| 4 | Snake / Blocks / Asteroids | Smooth at 30 fps; CPU drops to idle when you leave the tab | |
+| 5 | Chess and Go on hard | Input stays responsive while the bot thinks; bot moves within ~2 s | |
+| 6 | Typing race | Letters, including n, d, p, m, go to the race, not to nook | |
+| 7 | `n` on a game with a save, then `y` | Asks first; new game replaces the save | |
+| 8 | `d` | Bot level cycles easy, normal, hard; shown in the header | |
+| 9 | Play music in Spotify or a browser | Music box shows the title, app, position; `space` `,` `.` control it; bottom bar shows `♪ <title>` | |
+| 10 | Set `music_dir`, press `m` | Local folder plays with a moving visualizer; `s` shuffle, `r` repeat | |
+| 11 | Look at every game once | Boards fit at your usual window size; glyphs render in your font | |

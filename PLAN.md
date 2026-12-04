@@ -361,10 +361,11 @@ Refined plan (2026-12-04):
 - **Music** (8.8): source A is the Windows media session through WinRT (`windows` crate, `GlobalSystemMediaTransportControlsSessionManager`): title, artist, position, play/pause/next/prev. Source B is a local folder player (`music_dir` in config) with `rodio` (pure Rust decoders), shuffle and repeat; `m` switches source. Visualizer only for local playback, from the decoded samples (levels, no FFT). Nothing plays and nothing is loaded until the user starts it. Bottom bar shows `♪ <title>`. Tests never play audio or query the real media session (both behind traits).
 - **Checks**: unit tests per game (rules, win detection, save/load round trip, bot returns a legal move within its time cap), headless snapshot of the Fun tab with Ludo, RAM with Chess and Go thinking (≤ 45 MB) and local music playing (≤ 40 MB) if a music file is available; otherwise say not measured.
 
-- [ ] `nook-games` crate: `Game` trait, registry, save/load, pause when hidden, 30 fps cap only while visible.
-- [ ] All 22 games and their bots (section 8.6). Build in this order so the tab is useful early: Ludo, Chess, Connect Four, Snake, Blocks (Tetris-style), 2048, then the rest.
-- [ ] Game list with save state text (`◐ move 22`, `best 41.2k`), game info panel (started, played time, record), new game (`n`, replaces save), bot level (`d`).
-- [ ] Music: media session now playing + controls; local folder player (`m` toggles source, folder set in config); optional visualizer.
+- [x] `nook-games` crate: `Game` trait, registry, save/load, pause when hidden, 30 fps cap only while visible.
+- [x] All 22 games and their bots (section 8.6). Build in this order so the tab is useful early: Ludo, Chess, Connect Four, Snake, Blocks (Tetris-style), 2048, then the rest.
+- [x] Game list with save state text (`◐ move 22`, `best 41.2k`), game info panel (started, played time, record), new game (`n`, replaces save), bot level (`d`).
+- [x] Music: media session now playing + controls; local folder player (`m` toggles source, folder set in config); optional visualizer.
+- Note: 953 tests (633 nook + 320 nook-games: rules, wins, save/load round trips, bot legality and time caps, Knuth over all 1296 codes, every Sokoban level solved, unique nonograms). Fun tab keys: the list has focus first (`↑↓`, `enter` play, `n`, `d`, music `m` `space` `,` `.` `s` `r`); on the board every key goes to the game and `esc` pauses back to the list, so typing-race letters and game arrows never clash with nook keys. Sokoban levels, typing texts, nonograms and tycoon names are original. Not verified: playing each game by hand, the real Windows media session, local playback and its visualizer. RAM: workspace 21.8 MB; Go bot thinking +12.5 MB (est 36.7 MB with the workspace); music not measured (no music folder here).
 
 ### Phase 7: Setup wizard, Explorer menu, PowerShell, packaging
 Refined plan (2026-12-04):
@@ -561,3 +562,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 3 | Agents tab (graph, timeline, detail, stop/message via Claude), `nook run` wrapper with job object and readable hook rewrite (no permission bypass), bg tab, Alt+` peek, badges. RAM 21.6 MB |
 | 2026-12-04 | 4 | Review tab (diff, reviewed state, revert hunk, notes to Claude, commit reviewed files, P push), in-app toasts + native toast when unfocused. RAM 21.7 MB |
 | 2026-12-04 | 5 | Launcher on bare `nook`, recent list, folder browser, repos via `gh` (owners, cache, clone, create), Ctrl+R/O/G overlays opening other workspaces in a new WT tab, time tracking to `time.jsonl` and the time screen with CSV export. RAM 24.2 MB, launcher 11.1 MB |
+| 2026-12-04 | 6 | `nook-games` crate with all 22 games and coded bots, Fun tab (list, board, this game, records, autosave), music (Windows media session + local folder player with visualizer). RAM 21.8 MB idle, Go thinking est 36.7 MB |

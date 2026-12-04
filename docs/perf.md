@@ -14,5 +14,8 @@ nook process only (private working set). The `claude` CLI is a separate process 
 | 2026-12-04 | 4 | same | `nook` workspace, Claude idle, review diff loaded in the background, 10 samples over 5 s | 21.7 | Working set; private 8.6; 16 to 17 threads; CPU 0.03 s over 5 s |
 | 2026-12-04 | 5 | same | `nook` workspace, Claude idle, recent touched, time tracker on, 23 samples over 23 s | 24.2 | Working set (max 24.4); private 9.3. Under the 25 MB budget but close: watch it in Phase 6 |
 | 2026-12-04 | 5 | same | bare `nook` (launcher only, recent rows with git marks), 12 samples over 12 s | 11.1 | Working set; private 2.1. Budget 12 MB |
+| 2026-12-04 | 6 | same | `nook` workspace, Claude idle, Fun tab not opened (exe 6.1 MB with games and music), 20 samples over 20 s | 21.8 | Working set (max 22.4); private 9.4. Working set varies run to run; private bytes are the steadier number |
+| 2026-12-04 | 6 | `nook dev bench-games` (release, in-process) | hardest Chess bot answering e2-e4; hardest Go bot answering one stone | +1.0 / +12.5 | Peak working set 9.4 MB (Chess) and 22.0 MB (Go) in the bench process. Workspace + Go thinking est 36.7 MB (budget 45). Not measured in a live Fun tab |
+| 2026-12-04 | 6 | – | local music playing | – | Not measured: no `music_dir` set and no music files on this machine |
 
 Windows trims the working set of an idle process, so the working set drops below the startup value after a while; private bytes (committed memory) stayed at 2.7 to 2.8 MB throughout. All well under the 25 MB workspace budget.
