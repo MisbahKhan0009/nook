@@ -2,6 +2,8 @@
 
 A VS Code-style workspace for Claude Code that lives inside the terminal. Native Windows, default PowerShell, one small Rust binary. It is built around Claude Code only: no code editor, no extensions, just what you need to drive Claude, watch it, review its work, and take a break while it runs.
 
+**Change of direction (2026-12-04):** nook becomes a native Windows app built with egui. Phases 0 to 7 below built the terminal version; Part 2 in section 7 (Phases 8 to 14) replaces its UI and keeps its backends.
+
 This file is the single source of truth. Update it (checkboxes, decisions, findings) as work lands, and push it with the code.
 
 Design reference: the 10 screens in `design/` (exported from the Claude design canvas). Open `design/README.md` for what each file shows. Copy the look exactly: colors, spacing, glyphs, labels.
@@ -385,6 +387,62 @@ Refined plan (2026-12-04):
 - [x] Release build, final RAM table.
 - Note: 968 tests (648 nook + 320 nook-games). The install backend runs every change through a `System` trait and is tested only on a fake system and temp folders (round trips byte-identical, idempotent, dry run writes nothing); `nook setup` and `nook uninstall` were never run on this machine, so the registry, PATH, profile, winget, Windows Terminal fragment and the real `gh auth login` flow still need the user (`docs/manual-test.md`). The Explorer entry is v1 (classic menu, "Show more options" on Windows 11); the v2 compact-menu handler (sparse MSIX + certificate) is not built. Icon embedded with `embed-resource`. First bare `nook` opens the wizard once (`~/.nook/setup-seen`). Final RAM: workspace 22.5 MB, launcher/wizard 11.1 to 11.8 MB, Go bot est 35.2 MB; agents and music scenarios not measured.
 
+### Part 2: native Windows app (Phases 8 to 14)
+
+Decided with the user on 2026-12-04: nook stops being a terminal app and becomes a normal Windows desktop app. It must work with the mouse (every action clickable), keep the keyboard shortcuts, and stay lightweight.
+
+Decisions:
+- **Toolkit: egui** (`eframe`). A native window drawn on the GPU, no browser engine, all Rust, so the backends from Phases 0 to 7 carry over. Renderer `glow` (OpenGL) or `wgpu`: picked in Phase 9 by measured RAM.
+- **Replace the terminal UI.** The ratatui views, the VT input reader and the headless snapshot go once the window covers them (Phase 14). The hook, statusline, `run`, setup and uninstall commands stay.
+- **Mockups first.** New window mockups in `design/app/`, approved by the user before any app code. They replace `design/*.dc.html` as the look to match; the palette (section 5) stays.
+- **Claude Code still runs in a terminal pane.** It is a terminal program, so the window embeds a terminal widget: the existing `portable-pty` + `vt100` pane, painted as a cell grid by egui. Everything around it becomes normal UI: clickable tabs, tree, lists, buttons, splitters, menus, tooltips, scrollbars.
+- **Two executables.** `nook.exe` is the window (Windows subsystem, no console). `nook-cli.exe` is a console program for `hook`, `statusline`, `run`, `setup`, `uninstall` and `dev`: Claude Code pipes JSON through hooks, and `run` must own a console for its child. Setup points the hooks at `nook-cli.exe`.
+- **One window per workspace**, like VS Code. Open recent, open folder and clone open another `nook.exe` window.
+- **Fonts**: UI text in Segoe UI and code in JetBrains Mono when installed, else Cascadia Mono, else Consolas, all loaded from `C:\Windows\Fonts` at start (nothing embedded, so the exe stays small). Charts, meters and sparklines are drawn as shapes, not braille or block characters.
+- **Idle CPU ~0%**: egui repaints only on input or when a worker (PTY output, file watch, 2 s stats tick) asks for it.
+- **RAM**: the terminal budgets in section 9 do not hold for a GPU window. Phase 9 measures an empty window and a window with Claude running, then sets the app budgets here. Goal before measuring: a workspace with Claude idle under 60 MB.
+
+Crates after the split:
+
+```
+crates/
+├── nook-core/    library: config, paths, ingest, bg store + job, github, review (git, diff, apply, notes, commit),
+│                 timelog, recent, folders, music, notify, install, pty + vt100 screen, sysstats, explorer model
+├── nook-games/   unchanged; boards still draw into a ratatui Buffer, shown by the app's cell-grid widget
+├── nook-cli/     nook-cli.exe: hook, statusline, run, setup, uninstall, dev
+└── nook-app/     nook.exe: the window
+```
+
+### Phase 8: Window mockups
+- [ ] `design/app/app.css`: the shared look (palette, Segoe UI 13 px for UI, mono 13 px for code, flat controls, 1 px `LINE` borders, 4 px radius on buttons and inputs only, no shadows except menus and toasts).
+- [ ] One static HTML mockup per screen at 1440×900 in `design/app/`, each with a PNG in `design/app/img/` (rendered by Playwright, Edge): workspace (title bar, tab strip, explorer, Claude pane, side panel, status bar), start page (recent, open folder, GitHub), repos dialog (clone or create), agents, background, review, fun, time, setup wizard, settings (a form over `config.toml`), toasts and the right-click menus.
+- [ ] Every control in the mockups is something you can click; the keyboard shortcut shows in its tooltip or menu.
+- [ ] `design/app/README.md` lists the screens. User approves before Phase 9 starts.
+
+### Phase 9: Spike and core split
+- [ ] egui window with dark title bar (DWM), icon, saved size and position.
+- [ ] Terminal widget: `vt100` screen painted as a cell grid, Claude Code running in it, keys through `pty/encode.rs`, resize with the window.
+- [ ] RAM of an empty window and of the window with Claude idle, `glow` vs `wgpu`; pick one, set the app budgets in this section and `docs/perf.md`.
+- [ ] Move the non-UI modules into `nook-core`; `nook-cli` builds `nook-cli.exe`; all tests still pass.
+
+### Phase 10: Workspace window
+- [ ] Tab strip with badges, explorer tree (click, double-click opens the editor, right-click menu), Claude and shell panes, side panel with resizable splitter and collapsible sections, status bar with clickable items, command palette (Ctrl+P), in-app toasts plus Windows toasts when unfocused.
+- [ ] Terminal: mouse wheel scrollback, drag to select, copy on Ctrl+C with a selection, paste with Ctrl+V and right-click, clickable links.
+
+### Phase 11: Agents, background, review
+- [ ] The three screens from the mockups, clickable rows and buttons (stop, message, kill, follow, copy, revert hunk, commit, push), confirm dialogs for destructive actions.
+
+### Phase 12: Start page, repos, time, settings
+- [ ] Start page for bare `nook`, Windows folder picker, repos dialog, time screen with drawn charts and CSV export, settings page writing `config.toml`.
+
+### Phase 13: Fun and music
+- [ ] Game list and boards in the cell-grid widget, click a cell to move in board games, music controls as buttons.
+
+### Phase 14: Setup, cleanup, packaging
+- [ ] Setup wizard in the window, first run on a fresh machine.
+- [ ] Remove the terminal UI code and its dependencies.
+- [ ] CI builds both exes and uploads them as one zip; README, screenshots, final RAM table, manual checks.
+
 ---
 
 ## 8. Feature details
@@ -566,3 +624,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | 6 | `nook-games` crate with all 22 games and coded bots, Fun tab (list, board, this game, records, autosave), music (Windows media session + local folder player with visualizer). RAM 21.8 MB idle, Go thinking est 36.7 MB |
 | 2026-12-04 | 7 | Install backend (plan, record, exact undo), `nook setup`/`uninstall`, full-screen setup wizard with GitHub device login, Explorer menu v1, Starship theme + profile block, WT scheme fragment, PATH, icon, README with screenshots. Final RAM 22.5 MB workspace. Not run on this PC |
 | 2026-12-04 | CI | GitHub Actions builds nook.exe on Windows (artifact `nook-windows-x64`), runs the tests, attaches the exe to a release on `v*` tags |
+| 2026-12-04 | Plan | Change of direction: native Windows app with egui, terminal UI to be replaced, mockups first. Part 2 (Phases 8 to 14) added to section 7 |
