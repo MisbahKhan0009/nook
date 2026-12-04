@@ -156,7 +156,7 @@ fn remove_nook_hooks(settings: &mut Value) {
     }
 }
 
-fn read_settings(path: &Path) -> Result<Value> {
+pub fn read_settings(path: &Path) -> Result<Value> {
     if !path.exists() {
         return Ok(Value::Object(Map::new()));
     }

@@ -1,9 +1,9 @@
 # nook's Starship prompt theme (design/Prompt.dc.html, palette from PLAN.md section 5).
 #
-# `nook setup` copies this file to ~/.nook/starship.toml and adds one line to the
-# PowerShell profile that points Starship at it, then starts it:
+# `nook setup shell` copies this file to ~/.config/nook-starship.toml and adds a marked
+# block to the PowerShell profile that points Starship at it, then starts it:
 #
-#   $env:STARSHIP_CONFIG = "$HOME\.nook\starship.toml"
+#   $env:STARSHIP_CONFIG = "$HOME\.config\nook-starship.toml"
 #   Invoke-Expression (&starship init powershell)
 #
 # Your own ~/.config/starship.toml is not touched. `nook uninstall` removes the profile lines.

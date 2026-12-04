@@ -14,6 +14,7 @@ mod github;
 mod glyphs;
 mod ingest;
 mod input;
+mod install;
 mod music;
 mod notify;
 mod paths;
@@ -59,10 +60,31 @@ enum Cmd {
     },
     /// Called by Claude Code's statusLine. Records the JSON and prints a short line.
     Statusline,
-    /// Add nook's hooks and statusLine to ~/.claude/settings.json (merges, backs it up first).
-    Setup,
-    /// Remove nook's hooks and statusLine from ~/.claude/settings.json (restores yours).
-    Uninstall,
+    /// Set nook up on this PC: Claude Code hooks, GitHub, shell and prompt, Explorer menu, PATH.
+    /// Shows the exact changes first; without a step it only applies with --yes.
+    Setup {
+        /// Only this step.
+        #[arg(value_enum)]
+        step: Option<install::steps::StepId>,
+        /// Print the plan and change nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// Apply without asking.
+        #[arg(long, short = 'y')]
+        yes: bool,
+        /// Folder for new GitHub clones (default: ~/Projects), used when the config has none.
+        #[arg(long)]
+        clone_dir: Option<String>,
+    },
+    /// Undo what `nook setup` recorded in ~/.nook/installed.json, newest change first.
+    Uninstall {
+        /// Print the plan and change nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// Undo without asking.
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
     /// Run a command as a tracked background process (used by the PreToolUse hook).
     Run {
         /// Pane that started it.
@@ -147,6 +169,22 @@ fn launch() -> anyhow::Result<()> {
     }
 }
 
+/// `nook setup` on the real machine. Only the user runs this.
+fn run_setup(step: Option<install::steps::StepId>, dry_run: bool, yes: bool, clone_dir: Option<String>) -> anyhow::Result<()> {
+    use install::system::System;
+    let sys = install::real::RealSystem;
+    let clone_dir = clone_dir.or_else(|| Some(sys.home().join("Projects").to_string_lossy().into_owned()));
+    let opts = install::steps::Options { clone_dir };
+    let flags = install::cli::Flags { dry_run, yes };
+    install::cli::setup(&sys, step, &opts, &flags, &mut install::cli::ask_stdin, &mut std::io::stdout())
+}
+
+/// `nook uninstall` on the real machine. Only the user runs this.
+fn run_uninstall(dry_run: bool, yes: bool) -> anyhow::Result<()> {
+    let flags = install::cli::Flags { dry_run, yes };
+    install::cli::uninstall(&install::real::RealSystem, &flags, &mut install::cli::ask_stdin, &mut std::io::stdout())
+}
+
 fn main() {
     let cli = Cli::parse();
     let result = match cli.cmd {
@@ -168,8 +206,8 @@ fn main() {
             Ok(code) => std::process::exit(code),
             Err(e) => Err(e),
         },
-        Some(Cmd::Setup) => setup::setup(),
-        Some(Cmd::Uninstall) => setup::uninstall(),
+        Some(Cmd::Setup { step, dry_run, yes, clone_dir }) => run_setup(step, dry_run, yes, clone_dir),
+        Some(Cmd::Uninstall { dry_run, yes }) => run_uninstall(dry_run, yes),
         Some(Cmd::Spike { cmd }) => match cmd {
             SpikeCmd::Install { force_statusline } => spike::settings::install(force_statusline),
             SpikeCmd::Uninstall => spike::settings::uninstall(),
@@ -226,7 +264,7 @@ mod tests {
             _ => panic!("expected hook"),
         }
         assert!(matches!(parse(&["statusline"]).cmd, Some(Cmd::Statusline)));
-        assert!(matches!(parse(&["setup"]).cmd, Some(Cmd::Setup)));
+        assert!(matches!(parse(&["setup"]).cmd, Some(Cmd::Setup { step: None, dry_run: false, yes: false, .. })));
         match parse(&["run", "--pane", "p1", "--by", "a7", "--", "npm run dev -- --port 3000"]).cmd {
             Some(Cmd::Run { pane, by, cmd }) => {
                 assert_eq!((pane.as_deref(), by.as_str()), (Some("p1"), "a7"));
@@ -234,12 +272,48 @@ mod tests {
             }
             _ => panic!("expected run"),
         }
-        assert!(matches!(parse(&["uninstall"]).cmd, Some(Cmd::Uninstall)));
+        assert!(matches!(parse(&["uninstall"]).cmd, Some(Cmd::Uninstall { dry_run: false, yes: false })));
         assert!(matches!(
             parse(&["spike", "install", "--force-statusline"]).cmd,
             Some(Cmd::Spike { cmd: SpikeCmd::Install { force_statusline: true } })
         ));
         assert!(matches!(parse(&["spike", "pty", "cmd", "/c", "ver"]).cmd, Some(Cmd::Spike { cmd: SpikeCmd::Pty { .. } })));
+    }
+
+    #[test]
+    fn setup_and_uninstall_options() {
+        use install::steps::StepId;
+        match parse(&["setup", "--dry-run"]).cmd {
+            Some(Cmd::Setup { step, dry_run, yes, clone_dir }) => {
+                assert_eq!((step, dry_run, yes, clone_dir), (None, true, false, None));
+            }
+            _ => panic!("expected setup"),
+        }
+        let steps = [
+            ("claude", StepId::Claude),
+            ("github", StepId::Github),
+            ("shell", StepId::Shell),
+            ("explorer", StepId::Explorer),
+            ("path", StepId::Path),
+        ];
+        for (arg, id) in steps {
+            match parse(&["setup", arg, "--yes"]).cmd {
+                Some(Cmd::Setup { step, yes, .. }) => assert_eq!((step, yes), (Some(id), true)),
+                _ => panic!("expected setup {arg}"),
+            }
+        }
+        match parse(&["setup", "github", "--clone-dir", "D:\\code", "-y", "--dry-run"]).cmd {
+            Some(Cmd::Setup { step, dry_run, yes, clone_dir }) => {
+                assert_eq!((step, dry_run, yes), (Some(StepId::Github), true, true));
+                assert_eq!(clone_dir.as_deref(), Some("D:\\code"));
+            }
+            _ => panic!("expected setup github"),
+        }
+        assert!(Cli::try_parse_from(["nook", "setup", "nonsense"]).is_err());
+        assert!(matches!(
+            parse(&["uninstall", "--dry-run", "--yes"]).cmd,
+            Some(Cmd::Uninstall { dry_run: true, yes: true })
+        ));
     }
 
     #[test]
