@@ -40,7 +40,9 @@ Until someone ticks those, treat them as unverified.
 
 ## Install
 
-Build from source:
+GitHub Actions builds `nook.exe` on every push ([.github/workflows/build.yml](.github/workflows/build.yml)). Download it from the `nook-windows-x64` artifact of a run on the Actions tab, or from a release: pushing a tag like `v0.1.0` attaches the exe to a GitHub release.
+
+Or build from source:
 
 ```powershell
 cargo build --release
