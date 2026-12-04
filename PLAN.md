@@ -418,13 +418,22 @@ crates/
 - [x] One static HTML mockup per screen at 1440×900 in `design/app/`, each with a PNG in `design/app/img/` (rendered by Playwright, Edge): workspace (title bar, tab strip, explorer, Claude pane, side panel, status bar), start page (recent, open folder, GitHub), repos dialog (clone or create), agents, background, review, fun, time, setup wizard, settings (a form over `config.toml`), toasts and the right-click menus.
 - [x] Every control in the mockups is something you can click; the keyboard shortcut shows in its tooltip or menu.
 - [x] `design/app/README.md` lists the screens.
-- [ ] User approves the mockups before Phase 9 starts.
+- [x] User approves the mockups before Phase 9 starts (approved 2026-12-04).
 
 ### Phase 9: Spike and core split
+Refined plan (2026-12-04):
+- **Split first** (one agent): new library crate `crates/nook-core` with the backends moved as they are (`git mv`): `bg`, `capture`, `config`, `folders`, `github`, `ingest`, `install`, `music`, `notify`, `paths`, `pty`, `recent`, `review`, `setup`, `sysstats`, `timelog`, plus a `palette` module (the section 5 colours as RGB, used by `install` and by the TUI `theme`). `pty` loses its ratatui drawing (that moves to the TUI as an extension trait) and gains `with_screen(|&vt100::Screen|)`. The TUI crate re-exports the moved modules at its root, so its own code keeps compiling unchanged. `explorer` and `spike` stay in the TUI for now.
+- **Binary names**: `crates/nook` becomes `crates/nook-cli` and builds `nook-cli.exe` (the TUI lives there until Phase 14, plus `hook`, `statusline`, `run`, `setup`, `uninstall`, `dev`). The window is `crates/nook-app`, building `nook.exe`. CI builds and uploads both.
+- **Spike** (`crates/nook-app`, eframe 0.38, no default features: renderer, `persistence`, `clipboard`): one window, dark title bar and caption colour through DWM, a drawn ◆ icon, size and position saved by eframe. It runs Claude Code (or `--cmd <program>`) in a terminal widget filling the window.
+- **Terminal widget** (`nook-app/src/term/`): paints `vt100::Screen` as a cell grid (background runs as rectangles, text per row in one layout job, bold, inverse, underline, wide characters, cursor); keys from egui events to bytes (arrows and application cursor mode, Enter, Backspace, Tab, Shift+Tab, Esc, Home/End, PgUp/PgDn, Delete, F1 to F12, Ctrl+letter, Alt as ESC prefix); Ctrl+C sends `0x03`; paste with bracketed paste; mouse wheel scrolls the scrollback; resize follows the window. The PTY reader thread wakes egui with `request_repaint`, nothing redraws otherwise.
+- **Fonts**: Segoe UI for interface text, mono from JetBrains Mono (system or per-user fonts), else Cascadia Mono, else Consolas, Segoe UI Symbol as fallback for glyphs, all read from the Windows font folders at start.
+- **Own-frame screenshot**: `nook --shot <png> --shot-after <s>` saves the window's own rendered frame (egui screenshot command, a small PNG writer) and exits, so screens can be checked without capturing the desktop.
+- **Measure**: release builds with `glow` and with `wgpu`; working set of an empty window (`--cmd` none) and of Claude idle in the window; pick the lighter renderer, write the budgets here and in `docs/perf.md`.
+
+- [ ] `nook-core` crate, TUI renamed to `nook-cli`, all tests still pass, CI builds both exes.
 - [ ] egui window with dark title bar (DWM), icon, saved size and position.
-- [ ] Terminal widget: `vt100` screen painted as a cell grid, Claude Code running in it, keys through `pty/encode.rs`, resize with the window.
+- [ ] Terminal widget: `vt100` screen painted as a cell grid, Claude Code running in it, keys, paste, wheel scrollback, resize with the window.
 - [ ] RAM of an empty window and of the window with Claude idle, `glow` vs `wgpu`; pick one, set the app budgets in this section and `docs/perf.md`.
-- [ ] Move the non-UI modules into `nook-core`; `nook-cli` builds `nook-cli.exe`; all tests still pass.
 
 ### Phase 10: Workspace window
 - [ ] Tab strip with badges, explorer tree (click, double-click opens the editor, right-click menu), Claude and shell panes, side panel with resizable splitter and collapsible sections, status bar with clickable items, command palette (Ctrl+P), in-app toasts plus Windows toasts when unfocused.
