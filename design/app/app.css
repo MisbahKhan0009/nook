@@ -132,6 +132,8 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .row { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 14px; color: var(--text-2); white-space: nowrap; }
 .row:hover { background: #20262f; }
 .row.sel { background: var(--line); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+/* MUTED is too dark on LINE (4.1:1): selected and highlighted rows and buttons use TEXT_2 instead. */
+.sel .muted, .sel .k, .menu .mi.hl .sc, .menu .mi.hl .muted, .btn:not(.primary) .muted, .btn:not(.primary) .sc { color: var(--text-2); }
 .row .end { margin-left: auto; }
 .muted { color: var(--muted); }
 .t2 { color: var(--text-2); }
