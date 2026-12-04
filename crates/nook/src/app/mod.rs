@@ -12,6 +12,10 @@ mod bg_worker;
 mod chips;
 mod clip;
 mod dispatch;
+mod fun_keys;
+mod fun_model;
+mod fun_store;
+mod fun_view;
 pub mod headless;
 mod keys;
 mod layout;
@@ -35,6 +39,10 @@ mod workers;
 mod tab_tests;
 #[cfg(test)]
 mod review_tests;
+#[cfg(test)]
+mod fun_tests;
+#[cfg(test)]
+mod fun_files_tests;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -122,6 +130,10 @@ pub struct App {
     agents_sel: usize,
     bg_ui: BgUi,
     review: review_model::ReviewUi,
+    /// The Fun tab: nothing exists until the tab is first opened.
+    fun: Option<fun_model::FunUi>,
+    /// Games folder override (tests); `None` is `~/.nook/games`.
+    fun_dir: Option<PathBuf>,
     notify: notify_glue::NotifyUi,
     /// The launcher, folder browser, repos or time screen, drawn over everything.
     overlay: Option<crate::screens::Host>,
@@ -169,6 +181,8 @@ impl App {
             agents_sel: 0,
             bg_ui: BgUi::default(),
             review: review_model::ReviewUi::default(),
+            fun: None,
+            fun_dir: None,
             notify: notify_glue::NotifyUi::default(),
             overlay: None,
             track: track::Track::off(),
@@ -269,8 +283,12 @@ impl App {
     }
 
     fn go_tab(&mut self, tab: Tab) {
-        if tab != self.tab {
-            self.prev_tab = self.tab;
+        let from = self.tab;
+        if tab != from {
+            self.prev_tab = from;
+            if from == Tab::Fun {
+                self.fun_leave();
+            }
         }
         self.tab = tab;
         self.focus = Focus::Pane;
@@ -281,6 +299,9 @@ impl App {
         }
         if tab == Tab::Review {
             self.start_review_load();
+        }
+        if tab == Tab::Fun && from != Tab::Fun {
+            self.fun_open();
         }
     }
 
@@ -466,6 +487,7 @@ pub fn run(path: PathBuf, claude_args: Vec<String>) -> Result<()> {
     session::probe_shell_version(app.shell.clone(), tx);
     // `_input` drops before `_guard`, so input modes go off before the screen is restored.
     let res = app.event_loop(&mut term, &rx);
+    app.fun_leave();
     app.track.flush(chrono::Utc::now().timestamp());
     res
 }

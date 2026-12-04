@@ -27,6 +27,7 @@ pub enum Screen {
     Agents,
     Bg,
     Review,
+    Fun,
     Launcher,
     Folders,
     Repos,
@@ -72,6 +73,7 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
             app.on_review_loaded(loaded);
             app.review.reset_cursor();
         }
+        Screen::Fun => app.fun_snapshot(),
         Screen::Launcher => app.overlay = Some(Host::fixture(FixtureScreen::Launcher)),
         Screen::Folders => app.overlay = Some(Host::fixture(FixtureScreen::Folders)),
         Screen::Repos => app.overlay = Some(Host::fixture(FixtureScreen::Repos)),
@@ -166,6 +168,7 @@ mod tests {
                     Screen::Agents => assert!(all.contains("AGENTS") && all.contains("no agents yet")),
                     Screen::Bg => assert!(all.contains("BG") && all.contains("Output appears here")),
                     Screen::Review => assert!(all.contains("REVIEW") && all.contains("Nothing to review"), "{all}"),
+                    Screen::Fun => unreachable!("tested apart"),
                     Screen::Launcher | Screen::Folders | Screen::Repos | Screen::Time => unreachable!("tested apart"),
                 }
             }

@@ -4,9 +4,6 @@
 //! the control methods. Nothing is loaded or played until the user acts: the media session worker
 //! starts on the first `poll`, the audio device only opens when the user plays a local track.
 
-// The Fun tab and bottom bar consume this API; until they are wired the binary sees it as unused.
-#![allow(dead_code)]
-
 mod levels;
 mod local;
 mod queue;
@@ -105,6 +102,7 @@ impl Music {
         }
     }
 
+    #[allow(dead_code)] // the app reads `NowPlaying::source`; kept for callers and tests
     pub fn source(&self) -> Source {
         self.source
     }
@@ -133,6 +131,7 @@ impl Music {
     }
 
     /// `♪ <title>` text for the bottom bar, only while something plays.
+    #[allow(dead_code)] // the app derives the bar title from its cached snapshot
     pub fn bottom_title(&self) -> Option<String> {
         let np = self.snapshot();
         (np.playing && !np.title.is_empty()).then_some(np.title)

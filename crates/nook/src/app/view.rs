@@ -87,6 +87,7 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
         Tab::Agents => return crate::ui::agents_screen(buf, l.center, &app.agents_view()),
         Tab::Bg => return crate::ui::bg_screen(buf, l.center, &app.bg_view()),
         Tab::Review => return crate::ui::review_screen(buf, l.center, &app.review.view()),
+        Tab::Fun => return app.draw_fun(buf),
         _ => {}
     }
     let right = match app.tab {
@@ -95,15 +96,10 @@ fn draw_center(app: &mut App, buf: &mut Buffer) {
             crate::ui::fmt::session_header(st.and_then(|s| s.model.as_deref()), st.and_then(|s| s.duration_ms))
         }
         Tab::Shell => app.shell_label.clone(),
-        Tab::Agents | Tab::Bg | Tab::Review => app.tab_header_right(app.tab),
-        _ => String::new(),
+        Tab::Agents | Tab::Bg | Tab::Review | Tab::Fun => app.tab_header_right(app.tab),
     };
     let focused = app.focus == Focus::Pane;
     pane_header(buf, l.header, app.tab.header(), &right, focused);
-    if let Some(text) = app.tab.empty_state() {
-        centered(buf, l.content, 0, text, MUTED);
-        return;
-    }
     let content = l.content;
     let is_claude = app.tab == Tab::Claude;
     let prompts = app.live.session.as_ref().map(|s| s.prompts.as_slice()).filter(|p| !p.is_empty());
@@ -185,6 +181,9 @@ fn bottom_model(app: &mut App) -> BottomBarModel {
     }
     if let Some((msg, _)) = &app.message {
         right.push((msg.clone(), WARN));
+    }
+    if let Some(m) = app.bar_music() {
+        right.push((m, MUTED));
     }
     if let Some((_, note)) = &tab_bar {
         right.push(((*note).to_string(), MUTED));

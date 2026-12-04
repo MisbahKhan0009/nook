@@ -46,6 +46,7 @@ impl Queue {
         self.tracks.is_empty()
     }
 
+    #[allow(dead_code)] // used by tests
     pub fn len(&self) -> usize {
         self.tracks.len()
     }

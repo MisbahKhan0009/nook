@@ -179,7 +179,7 @@ impl App {
 
     /// The soonest time something needs a redraw without input: a message, a toast, a reload.
     pub(super) fn next_timer(&self) -> Option<Instant> {
-        [self.message.as_ref().map(|(_, t)| *t), self.notify.next_expiry(), self.review.reload_at]
+        [self.message.as_ref().map(|(_, t)| *t), self.notify.next_expiry(), self.review.reload_at, self.fun_next_timer()]
             .into_iter()
             .flatten()
             .min()
@@ -195,6 +195,7 @@ impl App {
         if self.review.reload_at.is_some_and(|t| now >= t) {
             self.start_review_load();
         }
+        changed |= self.fun_timers(now);
         changed
     }
 }

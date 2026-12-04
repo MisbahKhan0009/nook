@@ -65,6 +65,7 @@ impl App {
                 Tab::Agents => self.agents_key(key, mods),
                 Tab::Bg => self.bg_key(key, mods),
                 Tab::Review => self.review_key(key, mods),
+                Tab::Fun => self.fun_key(key, mods),
                 _ => {}
             },
             Action::TabPaste => {
@@ -73,6 +74,7 @@ impl App {
                         Tab::Agents => self.agents_paste(text),
                         Tab::Bg => self.bg_paste(text),
                         Tab::Review => self.review_paste(text),
+                        Tab::Fun => self.fun_paste(text),
                         _ => {}
                     }
                 }

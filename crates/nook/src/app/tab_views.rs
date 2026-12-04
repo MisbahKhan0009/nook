@@ -66,6 +66,7 @@ impl App {
                 let (running, failed) = bg_model::counts(&self.live.bg, &self.live.bg_alive);
                 format!("{running} running · {failed} failed")
             }
+            Tab::Fun => self.fun_header_note(),
             _ => String::new(),
         }
     }
@@ -127,6 +128,7 @@ impl App {
                 };
                 Some((hints, "since last commit · git diff HEAD"))
             }
+            Tab::Fun => Some((self.fun.as_ref()?.hints(), crate::ui::fun::SAVES_NOTE)),
             _ => None,
         }
     }

@@ -217,7 +217,7 @@ mod tests {
         let paste = InputEvent::Paste { text: "x".into(), raw: vec![] };
         assert_eq!(route(&paste, Focus::Pane, Tab::Claude, true), Action::PtyPaste);
         assert_eq!(route(&paste, Focus::Explorer, Tab::Claude, true), Action::Ignore);
-        assert_eq!(route(&paste, Focus::Pane, Tab::Fun, false), Action::Ignore);
+        assert_eq!(route(&paste, Focus::Pane, Tab::Fun, false), Action::TabPaste);
         let other = InputEvent::Other(vec![0x1b, b'[', b'Z']);
         assert_eq!(route(&other, Focus::Pane, Tab::Claude, true), Action::ToPty);
         assert_eq!(route(&other, Focus::Pane, Tab::Agents, false), Action::Ignore);
@@ -252,21 +252,20 @@ mod tests {
 
     #[test]
     fn esc_and_enter_on_non_pty_and_ended_tabs() {
-        for t in [Tab::Fun, Tab::Shell] {
-            assert_eq!(r(Key::Esc, NONE, Focus::Pane, t, false), Action::GoTab(Tab::Claude));
-        }
+        assert_eq!(r(Key::Esc, NONE, Focus::Pane, Tab::Shell, false), Action::GoTab(Tab::Claude));
         // Esc on the Claude tab goes to the PTY while it runs, nowhere once ended.
         assert_eq!(r(Key::Esc, NONE, Focus::Pane, Tab::Claude, true), Action::ToPty);
         assert_eq!(r(Key::Esc, NONE, Focus::Pane, Tab::Claude, false), Action::Ignore);
-        // Enter restarts an ended session, and does nothing on tabs without a PTY.
+        // Enter restarts an ended session; the Fun tab gets Esc and Enter as its own keys.
         assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Claude, false), Action::Restart);
         assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Shell, false), Action::Restart);
-        assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Fun, false), Action::Ignore);
+        assert_eq!(r(Key::Enter, NONE, Focus::Pane, Tab::Fun, false), Action::TabKey(Key::Enter, NONE));
+        assert_eq!(r(Key::Esc, NONE, Focus::Pane, Tab::Fun, false), Action::TabKey(Key::Esc, NONE));
     }
 
     #[test]
     fn agents_and_bg_tabs_get_their_own_keys() {
-        for t in [Tab::Agents, Tab::Bg, Tab::Review] {
+        for t in [Tab::Agents, Tab::Bg, Tab::Review, Tab::Fun] {
             for k in [Key::Char('x'), Key::Esc, Key::Tab, Key::Enter, Key::Up, Key::Char('/')] {
                 assert_eq!(r(k, NONE, Focus::Pane, t, false), Action::TabKey(k, NONE), "{k:?} on {t:?}");
             }
@@ -279,8 +278,6 @@ mod tests {
             assert_eq!(route(&paste, Focus::Pane, t, false), Action::TabPaste);
             assert_eq!(route(&paste, Focus::Explorer, t, false), Action::Ignore);
         }
-        // Other non-PTY tabs keep ignoring plain keys.
-        assert_eq!(r(Key::Char('x'), NONE, Focus::Pane, Tab::Fun, false), Action::Ignore);
         // Ctrl+Enter (LF) reaches the review commit box.
         assert_eq!(r(Key::Enter, CTRL, Focus::Pane, Tab::Review, false), Action::TabKey(Key::Enter, CTRL));
     }
