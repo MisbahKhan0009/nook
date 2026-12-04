@@ -392,7 +392,7 @@ Refined plan (2026-12-04):
 Decided with the user on 2026-12-04: nook stops being a terminal app and becomes a normal Windows desktop app. It must work with the mouse (every action clickable), keep the keyboard shortcuts, and stay lightweight.
 
 Decisions:
-- **Toolkit: egui** (`eframe`). A native window drawn on the GPU, no browser engine, all Rust, so the backends from Phases 0 to 7 carry over. Renderer `glow` (OpenGL) or `wgpu`: picked in Phase 9 by measured RAM.
+- **Toolkit: egui**, drawn on the CPU. No browser engine, all Rust, so the backends from Phases 0 to 7 carry over. Phase 9 measured the GPU renderers and dropped them (see the Phase 9 note): the window uses egui 0.34 with the `egui_software_backend` rasteriser, `softbuffer` to present, and its own small `winit` loop (`nook-app/src/shell`), no `eframe`.
 - **Replace the terminal UI.** The ratatui views, the VT input reader and the headless snapshot go once the window covers them (Phase 14). The hook, statusline, `run`, setup and uninstall commands stay.
 - **Mockups first.** New window mockups in `design/app/`, approved by the user before any app code. They replace `design/*.dc.html` as the look to match; the palette (section 5) stays.
 - **Claude Code still runs in a terminal pane.** It is a terminal program, so the window embeds a terminal widget: the existing `portable-pty` + `vt100` pane, painted as a cell grid by egui. Everything around it becomes normal UI: clickable tabs, tree, lists, buttons, splitters, menus, tooltips, scrollbars.
@@ -400,7 +400,7 @@ Decisions:
 - **One window per workspace**, like VS Code. Open recent, open folder and clone open another `nook.exe` window.
 - **Fonts**: UI text in Segoe UI and code in JetBrains Mono when installed, else Cascadia Mono, else Consolas, all loaded from `C:\Windows\Fonts` at start (nothing embedded, so the exe stays small). Charts, meters and sparklines are drawn as shapes, not braille or block characters.
 - **Idle CPU ~0%**: egui repaints only on input or when a worker (PTY output, file watch, 2 s stats tick) asks for it.
-- **RAM**: the terminal budgets in section 9 do not hold for a GPU window. Phase 9 measures an empty window and a window with Claude running, then sets the app budgets here. Goal before measuring: a workspace with Claude idle under 60 MB.
+- **RAM budgets (set in Phase 9 from measurements)**: start page or empty window ≤ 45 MB working set; workspace with Claude idle ≤ 60 MB; agents + background running ≤ 70 MB; Fun with a bot thinking ≤ 80 MB; local music ≤ 75 MB. A full redraw at 1440×900 must stay under 8 ms. Private bytes are recorded next to the working set.
 
 Crates after the split:
 
@@ -430,10 +430,11 @@ Refined plan (2026-12-04):
 - **Own-frame screenshot**: `nook --shot <png> --shot-after <s>` saves the window's own rendered frame (egui screenshot command, a small PNG writer) and exits, so screens can be checked without capturing the desktop.
 - **Measure**: release builds with `glow` and with `wgpu`; working set of an empty window (`--cmd` none) and of Claude idle in the window; pick the lighter renderer, write the budgets here and in `docs/perf.md`.
 
-- [ ] `nook-core` crate, TUI renamed to `nook-cli`, all tests still pass, CI builds both exes.
-- [ ] egui window with dark title bar (DWM), icon, saved size and position.
-- [ ] Terminal widget: `vt100` screen painted as a cell grid, Claude Code running in it, keys, paste, wheel scrollback, resize with the window.
-- [ ] RAM of an empty window and of the window with Claude idle, `glow` vs `wgpu`; pick one, set the app budgets in this section and `docs/perf.md`.
+- [x] `nook-core` crate, TUI renamed to `nook-cli`, all tests still pass, CI builds both exes.
+- [x] egui window with dark title bar (DWM), icon, saved size and position.
+- [x] Terminal widget: `vt100` screen painted as a cell grid, Claude Code running in it, keys, paste, wheel scrollback, resize with the window.
+- [x] RAM of an empty window and of the window with Claude idle, `glow` vs `wgpu`; pick one, set the app budgets in this section and `docs/perf.md`.
+- Note: measured on this PC (AMD Radeon integrated GPU), release, working set / private: `wgpu` empty 318 / 360 MB, Claude idle 298 / 355 MB; `glow` empty 94 / 96 MB, Claude idle 98 / 97 MB, most of it the AMD OpenGL driver. A CPU probe (egui + `egui_software_backend`) was 35 / 19 MB, so the window renders on the CPU: empty 41.4 / 27.7 MB, Claude idle 47.8 / 33.8 MB, exe 2.9 MB, idle CPU ~0. Full redraw at 1440×900 5.75 ms, unchanged screen 0.83 ms, 2560×1440 full redraw 18.8 ms. Fonts on this PC: Consolas (no JetBrains Mono or Cascadia Mono installed) with Segoe UI Symbol fallback; block elements are drawn as rectangles. Dark title bar confirmed (DWM reports dark mode on); the caption colour cannot be read back. Not verified by hand: typing, paste, wheel, resize, DPI change, the icon. Open for Phase 10: symbol fallback glyphs sit 2 to 3 px low; `claude` started from inside another Claude Code session inherits `CLAUDE_CODE_*` variables (clear them when spawning); a folder opened as `C:\...` vs `c:/...` gets Claude's trust prompt again, so pass the path as Claude has it.
 
 ### Phase 10: Workspace window
 - [ ] Tab strip with badges, explorer tree (click, double-click opens the editor, right-click menu), Claude and shell panes, side panel with resizable splitter and collapsible sections, status bar with clickable items, command palette (Ctrl+P), in-app toasts plus Windows toasts when unfocused.
@@ -636,3 +637,4 @@ Prices are placeholders: fill them from Anthropic's pricing page during Phase 2 
 | 2026-12-04 | CI | GitHub Actions builds nook.exe on Windows (artifact `nook-windows-x64`), runs the tests, attaches the exe to a release on `v*` tags |
 | 2026-12-04 | Plan | Change of direction: native Windows app with egui, terminal UI to be replaced, mockups first. Part 2 (Phases 8 to 14) added to section 7 |
 | 2026-12-04 | 8 | Window mockups for 11 screens in `design/app/` (HTML + PNG), shared `app.css` and line icons. Waiting for approval |
+| 2026-12-04 | 9 | `nook-core` split, TUI renamed `nook-cli`, `nook.exe` window: egui on the CPU (GPU renderers measured 94 to 360 MB on this AMD iGPU), terminal widget running Claude. RAM 41.4 MB empty, 47.8 MB Claude idle. 1002 tests |

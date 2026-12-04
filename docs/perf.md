@@ -32,3 +32,21 @@ Windows trims the working set of an idle process, so the working set drops below
 | 5 agents + 3 background processes | ≤ 35 MB | not measured | needs a live Claude session running agents |
 | Fun tab, Go/Chess bot thinking | ≤ 45 MB | est 35.2 MB | workspace 22.5 + Go bot +12.7 from `nook dev bench-games`; not measured in a live Fun tab |
 | Local music playing | ≤ 40 MB | not measured | no `music_dir` or music files on this machine |
+
+## Part 2: Windows app (`nook.exe`, Phase 9)
+
+Windows 11, AMD Radeon integrated GPU, release builds, the `nook.exe` process only (the `claude` child is not included). Started with `--exit-after 40`, sampled at about 25 s, median of 3 samples 3 s apart.
+
+| Date | Phase | Build | Scenario | Working set MB | Private MB | Notes |
+|---|---|---|---|---|---|---|
+| 2026-12-04 | 9 | eframe + `wgpu` | empty window (`--cmd none`) | 318.3 | 359.5 | Rejected |
+| 2026-12-04 | 9 | eframe + `wgpu` | Claude idle | 297.5 | 355.1 | |
+| 2026-12-04 | 9 | eframe + `glow` | empty window | 94.2 | 95.9 | A rerun gave 105.6 / 101.6; `atio6axx.dll` (AMD OpenGL driver) is 60 MB of it. Rejected |
+| 2026-12-04 | 9 | eframe + `glow` | Claude idle | 98.2 | 97.2 | |
+| 2026-12-04 | 9 | probe: egui 0.34 + `egui_software_backend` | 1440×900, 40 lines of text | 34.8 | 19.3 | Throwaway probe, CPU time flat |
+| 2026-12-04 | 9 | CPU renderer, own winit loop (exe 2.9 MB) | empty window | 41.4 | 27.7 | Repeated by hand: 41.4 / 27.7 |
+| 2026-12-04 | 9 | same | Claude idle | 47.8 | 33.8 | CPU 31 ms over 6 s |
+
+Frame time (`--bench-frames 100`, a pwsh screen full of text): 1440×900 full redraw 5.75 ms, unchanged screen 0.83 ms, present 1.25 ms; 2560×1440 full redraw 18.8 ms.
+
+App budgets (PLAN Part 2): empty window or start page ≤ 45 MB, workspace with Claude idle ≤ 60 MB, agents + background ≤ 70 MB, Fun with a bot thinking ≤ 80 MB, local music ≤ 75 MB; full redraw at 1440×900 under 8 ms.
