@@ -69,7 +69,7 @@ pub fn build(id: StepId, opts: &Options) -> Box<dyn Step> {
     match id {
         StepId::Claude => Box::new(claude::Claude),
         StepId::Github => Box::new(github::Github { clone_dir: opts.clone_dir.clone() }),
-        StepId::Shell => Box::new(shell::Shell),
+        StepId::Shell => Box::new(shell::Shell::default()),
         StepId::Explorer => Box::new(explorer::Explorer),
         StepId::Path => Box::new(path::PathStep),
     }

@@ -10,7 +10,7 @@ mod bg_keys;
 mod bg_model;
 mod bg_worker;
 mod chips;
-mod clip;
+pub(crate) mod clip;
 mod dispatch;
 mod fun_keys;
 mod fun_model;

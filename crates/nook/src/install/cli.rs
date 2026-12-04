@@ -23,8 +23,22 @@ fn status_text(s: &Status) -> String {
     }
 }
 
-/// `nook setup [step]`. With no step and no `--yes` it only prints the plan (the full-screen
-/// wizard will replace that); with a step it asks `[y/N]` unless `--yes`.
+/// What `nook setup` does for these flags: the full-screen wizard unless the user asked for a
+/// script-friendly run (`--dry-run` prints the plans, `--yes` applies without a screen).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetupMode {
+    /// Open the wizard, at this step when one was named.
+    Wizard(Option<StepId>),
+    /// Print plans (and apply with `--yes`) through [`setup`].
+    Plain,
+}
+
+pub fn setup_mode(step: Option<StepId>, flags: &Flags) -> SetupMode {
+    if flags.dry_run || flags.yes { SetupMode::Plain } else { SetupMode::Wizard(step) }
+}
+
+/// `nook setup [step]` without the wizard. With no step and no `--yes` it only prints the plan;
+/// with a step it asks `[y/N]` unless `--yes`.
 pub fn setup(
     sys: &dyn System,
     step: Option<StepId>,

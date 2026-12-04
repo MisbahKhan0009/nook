@@ -29,6 +29,7 @@ mod sysstats;
 mod theme;
 mod timelog;
 mod ui;
+mod wizard;
 
 use std::path::PathBuf;
 
@@ -62,7 +63,7 @@ enum Cmd {
     /// Called by Claude Code's statusLine. Records the JSON and prints a short line.
     Statusline,
     /// Set nook up on this PC: Claude Code hooks, GitHub, shell and prompt, Explorer menu, PATH.
-    /// Shows the exact changes first; without a step it only applies with --yes.
+    /// Opens the setup wizard (at the step, if given); --dry-run and --yes skip the screen.
     Setup {
         /// Only this step.
         #[arg(value_enum)]
@@ -73,7 +74,7 @@ enum Cmd {
         /// Apply without asking.
         #[arg(long, short = 'y')]
         yes: bool,
-        /// Folder for new GitHub clones (default: ~/Projects), used when the config has none.
+        /// Folder for new GitHub clones (default: ~/projects), used when the config has none.
         #[arg(long)]
         clone_dir: Option<String>,
     },
@@ -163,8 +164,16 @@ enum SpikeCmd {
     },
 }
 
-/// Bare `nook`: the launcher on its own terminal, then the workspace it picked (if any).
+/// Bare `nook`: the setup wizard first on a PC nook has never seen, then the launcher on its
+/// own terminal, then the workspace it picked (if any).
 fn launch() -> anyhow::Result<()> {
+    let seen = wizard::first_run::Paths::real();
+    if wizard::first_run::needed(&seen) {
+        let (cfg, _) = config::load();
+        if wizard::run::run(None, cfg.ascii_fallback, &seen)? == wizard::run::Exit::Quit {
+            return Ok(());
+        }
+    }
     let (cfg, _) = config::load();
     match screens::standalone::run(&cfg)? {
         Some(dir) => app::run(dir, Vec::new()),
@@ -176,9 +185,17 @@ fn launch() -> anyhow::Result<()> {
 fn run_setup(step: Option<install::steps::StepId>, dry_run: bool, yes: bool, clone_dir: Option<String>) -> anyhow::Result<()> {
     use install::system::System;
     let sys = install::real::RealSystem;
-    let clone_dir = clone_dir.or_else(|| Some(sys.home().join("Projects").to_string_lossy().into_owned()));
+    let clone_dir = clone_dir.or_else(|| Some(sys.home().join("projects").to_string_lossy().into_owned()));
     let opts = install::steps::Options { clone_dir };
     let flags = install::cli::Flags { dry_run, yes };
+    if let install::cli::SetupMode::Wizard(at) = install::cli::setup_mode(step, &flags) {
+        let (cfg, _) = config::load();
+        let seen = wizard::first_run::Paths::real();
+        return match wizard::run::run(at, cfg.ascii_fallback, &seen)? {
+            wizard::run::Exit::Finished => launch(),
+            _ => Ok(()),
+        };
+    }
     install::cli::setup(&sys, step, &opts, &flags, &mut install::cli::ask_stdin, &mut std::io::stdout())
 }
 

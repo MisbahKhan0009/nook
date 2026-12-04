@@ -32,11 +32,15 @@ pub enum Screen {
     Folders,
     Repos,
     Time,
+    Setup,
 }
 
 /// Render `screen` at `cols`x`rows` for the project at `path`.
 /// With `fixtures`, the side panel shows that captured session (real values, fixed clock).
 pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Option<&Path>) -> Result<Buffer> {
+    if screen == Screen::Setup {
+        return render_setup(cols, rows);
+    }
     let root = std::path::absolute(path)?;
     if !root.is_dir() {
         bail!("{} is not a directory", path.display());
@@ -78,10 +82,22 @@ pub fn render(screen: Screen, cols: u16, rows: u16, path: &Path, fixtures: Optio
         Screen::Folders => app.overlay = Some(Host::fixture(FixtureScreen::Folders)),
         Screen::Repos => app.overlay = Some(Host::fixture(FixtureScreen::Repos)),
         Screen::Time => app.overlay = Some(Host::fixture(FixtureScreen::Time)),
+        Screen::Setup => unreachable!("rendered before the app is built"),
     }
     let mut term = Terminal::new(TestBackend::new(cols, rows))?;
     term.draw(|f| {
         view::draw(&mut app, f.buffer_mut());
+    })?;
+    Ok(term.backend().buffer().clone())
+}
+
+/// The setup wizard's GitHub step with fixed data (no app, no machine access).
+fn render_setup(cols: u16, rows: u16) -> Result<Buffer> {
+    let view = crate::wizard::fixture::snapshot_github().view();
+    let mut term = Terminal::new(TestBackend::new(cols, rows))?;
+    term.draw(|f| {
+        let area = f.area();
+        crate::ui::setup_screen(f.buffer_mut(), area, &view);
     })?;
     Ok(term.backend().buffer().clone())
 }
@@ -169,7 +185,7 @@ mod tests {
                     Screen::Bg => assert!(all.contains("BG") && all.contains("Output appears here")),
                     Screen::Review => assert!(all.contains("REVIEW") && all.contains("Nothing to review"), "{all}"),
                     Screen::Fun => unreachable!("tested apart"),
-                    Screen::Launcher | Screen::Folders | Screen::Repos | Screen::Time => unreachable!("tested apart"),
+                    Screen::Launcher | Screen::Folders | Screen::Repos | Screen::Time | Screen::Setup => unreachable!("tested apart"),
                 }
             }
         }
@@ -197,6 +213,32 @@ mod tests {
                 assert!(!all.contains("EXPLORER") && !all.contains("USAGE"), "{s:?}");
             }
         }
+    }
+
+    #[test]
+    fn setup_snapshot_shows_the_github_step_of_the_design() {
+        let _l = crate::ui::ASCII_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::glyphs::set_ascii(false);
+        let d = project();
+        let t = text(&render(Screen::Setup, 184, 45, d.path(), None).unwrap());
+        let all = t.join("
+");
+        for want in [
+            "Connect your GitHub accounts",
+            "github.com/login/device",
+            "F 3 K D - 8 2 Q A",
+            "waiting for approval",
+            "copy code",
+            "reopen browser",
+            "alice",
+            r"D:\projects\",
+            "step 3 of 6",
+            "⣾ waiting for approval",
+        ] {
+            assert!(all.contains(want), "{want}
+{all}");
+        }
+        assert!(!all.contains("MisbahKhan0009"), "generic names only");
     }
 
     #[test]

@@ -17,7 +17,27 @@ const WINGET_ARGS: [&str; 6] =
     ["install", "--id", "Starship.Starship", "-e", "--accept-source-agreements", "--accept-package-agreements"];
 const FONT_URL: &str = "https://www.jetbrains.com/lp/mono/";
 
-pub struct Shell;
+/// Which parts of the step to do (the wizard's checkboxes). All of them by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Parts {
+    /// `winget install` Starship when it is missing.
+    pub starship: bool,
+    /// nook's Starship config and the `$PROFILE` block.
+    pub prompt: bool,
+    /// The Windows Terminal colour scheme fragment.
+    pub scheme: bool,
+}
+
+impl Default for Parts {
+    fn default() -> Self {
+        Parts { starship: true, prompt: true, scheme: true }
+    }
+}
+
+#[derive(Default)]
+pub struct Shell {
+    pub parts: Parts,
+}
 
 /// `~/.config/nook-starship.toml`
 pub fn starship_config_path(sys: &dyn System) -> PathBuf {
@@ -46,15 +66,15 @@ fn profile_text(sys: &dyn System) -> Result<String> {
     }
 }
 
-fn config_current(sys: &dyn System) -> bool {
+pub fn config_current(sys: &dyn System) -> bool {
     read_text(sys, &starship_config_path(sys)).as_deref() == Some(STARSHIP_TOML)
 }
 
-fn fragment_current(sys: &dyn System) -> bool {
+pub fn fragment_current(sys: &dyn System) -> bool {
     read_text(sys, &fragment_path(sys)).as_deref() == Some(fragment_text().as_str())
 }
 
-fn profile_done(sys: &dyn System) -> bool {
+pub fn profile_done(sys: &dyn System) -> bool {
     profile_text(sys).is_ok_and(|t| profile::has_block(&t))
 }
 
@@ -84,17 +104,18 @@ impl Step for Shell {
 
     fn plan(&self, sys: &dyn System) -> Vec<String> {
         let mut v = Vec::new();
+        let p = self.parts;
         if starship_installed(sys) {
             v.push("Starship is already installed".into());
-        } else {
+        } else if p.starship {
             v.push(format!("run `{}` (installs Starship; asks your confirmation first)", winget_command()));
         }
         let cfg = starship_config_path(sys);
-        if !config_current(sys) {
+        if p.prompt && !config_current(sys) {
             v.push(format!("write {} (nook's Starship theme)", cfg.display()));
         }
         let profile_path = sys.profile_path();
-        if !profile_done(sys) {
+        if p.prompt && !profile_done(sys) {
             if sys.exists(&profile_path) {
                 v.push(format!("back up {} to Microsoft.PowerShell_profile.ps1.nook-bak (once)", profile_path.display()));
             }
@@ -104,7 +125,7 @@ impl Step for Shell {
                 cfg.display()
             ));
         }
-        if !fragment_current(sys) {
+        if p.scheme && !fragment_current(sys) {
             v.push(format!("write {} (Windows Terminal colour scheme `nook`)", fragment_path(sys).display()));
         }
         if font_installed(sys) {
@@ -117,7 +138,8 @@ impl Step for Shell {
 
     fn apply(&self, sys: &dyn System, rec: &mut Record) -> Result<Vec<String>> {
         let mut out = Vec::new();
-        if !starship_installed(sys) {
+        let p = self.parts;
+        if p.starship && !starship_installed(sys) {
             let o = sys.run("winget", &WINGET_ARGS)?;
             if o.status != 0 {
                 bail!("`{}` failed: {}", winget_command(), if o.stderr.trim().is_empty() { o.stdout.trim() } else { o.stderr.trim() });
@@ -126,14 +148,16 @@ impl Step for Shell {
             out.push("Starship installed with winget (open a new terminal to see the prompt)".into());
         }
         let cfg = starship_config_path(sys);
-        if write_tracked(sys, rec, StepId::Shell, &cfg, STARSHIP_TOML.as_bytes())? {
+        if p.prompt && write_tracked(sys, rec, StepId::Shell, &cfg, STARSHIP_TOML.as_bytes())? {
             out.push(format!("wrote {}", cfg.display()));
         }
-        if let Some(line) = self.apply_profile(sys, rec, &cfg)? {
-            out.push(line);
+        if p.prompt {
+            if let Some(line) = self.apply_profile(sys, rec, &cfg)? {
+                out.push(line);
+            }
         }
         let frag = fragment_path(sys);
-        if write_tracked(sys, rec, StepId::Shell, &frag, fragment_text().as_bytes())? {
+        if p.scheme && write_tracked(sys, rec, StepId::Shell, &frag, fragment_text().as_bytes())? {
             out.push(format!("wrote {} (pick the `nook` colour scheme in Windows Terminal)", frag.display()));
         }
         if !font_installed(sys) {
